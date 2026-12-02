@@ -131,7 +131,8 @@ CREATE TABLE frames (frame_id TEXT PRIMARY KEY, idx INTEGER NOT NULL UNIQUE,
   preview_source TEXT NOT NULL, preview_w INTEGER NOT NULL, preview_h INTEGER NOT NULL, -- oriented
   thumb_ok INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX frames_time ON frames(capture_ms);
-CREATE TABLE file_errors (rel_path TEXT PRIMARY KEY, code TEXT NOT NULL, message TEXT NOT NULL);
+CREATE TABLE file_errors (rel_path TEXT PRIMARY KEY, code TEXT NOT NULL, message TEXT NOT NULL,
+  size_bytes INTEGER, mtime_ns INTEGER, file_id TEXT);  -- a rescan skips an unchanged skipped file
 CREATE TABLE scores (frame_id TEXT NOT NULL REFERENCES frames ON DELETE CASCADE,
   scorer TEXT NOT NULL, version INTEGER NOT NULL, value TEXT NOT NULL,  -- JSON per scorer
   PRIMARY KEY (frame_id, scorer));
@@ -314,7 +315,8 @@ result?}`. Images reach the webview through the `keepers` URI scheme only: `thum
 1. **Originals are read-only.** SHA-256 and mtime of every original are unchanged after analyse and
    export (`originals_untouched.rs`, from module 01). `source_rules.rs` fails if `File::create` or a
    write-mode `OpenOptions` appears in `keepers-core` outside `cache/`, `journal/`, `export/`,
-   `ingest/thumbs.rs`, `models/download.rs`, `gates/`, `style/` and the settings writer; `export`
+   `ingest/thumbs.rs`, `models/download.rs`, `gates/`, `style/`, the log writer (`logging.rs`) and the
+   settings writer; `export`
    refuses a target path equal to any original's path.
 2. **Decisions are the only precious state.** The journal is append-only: after any operation the old
    file is a byte prefix of the new one. Deleting the cache and the index and re-running gives a

@@ -1,9 +1,14 @@
-//! The injected environment: the clock and cancellation.
+//! The injected environment: the clock, cancellation and the reader of original files.
 //!
 //! This is the only module in the core that may touch `std::time::SystemTime`. Everything
-//! else takes a [`Clock`] so tests can fix time and output stays deterministic.
+//! else takes a [`Clock`] so tests can fix time and output stays deterministic. Originals are
+//! only ever opened through an [`OriginalReader`], which opens them read-only.
 
+use std::ffi::OsString;
 use std::fmt;
+use std::fs::File;
+use std::io::{self, Read, Seek, SeekFrom};
+use std::path::Path;
 use std::str::FromStr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -266,9 +271,180 @@ impl CancelToken {
     }
 }
 
+/// Size and modification time of an original, the two values an incremental rescan compares.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FileMeta {
+    /// Length in bytes.
+    pub size: u64,
+    /// Modification time in nanoseconds since the Unix epoch (negative before it).
+    pub mtime_ns: i64,
+}
+
+/// What a directory entry is, taken without following symbolic links.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum EntryKind {
+    /// A regular file.
+    File,
+    /// A directory.
+    Dir,
+    /// A symbolic link (or, on Windows, any name-surrogate reparse point such as a junction).
+    Symlink,
+    /// Anything else: a device, a socket, a pipe.
+    Other,
+}
+
+/// One entry of a directory listing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DirEntryInfo {
+    /// The entry's file name (not a path).
+    pub name: OsString,
+    /// Its kind, from the entry's own metadata (links are not followed).
+    pub kind: EntryKind,
+}
+
+/// The only way the core reads the photographer's folder: listing, metadata and byte ranges.
+///
+/// An implementation opens originals read-only and never opens anything else for writing.
+/// Tests wrap it to count reads or to shuffle directory order.
+pub trait OriginalReader: Send + Sync {
+    /// Size and modification time of a file.
+    fn metadata(&self, path: &Path) -> io::Result<FileMeta>;
+    /// Up to `len` bytes from `offset`; shorter only when the file ends first.
+    fn read_at(&self, path: &Path, offset: u64, len: usize) -> io::Result<Vec<u8>>;
+    /// The entries of a directory, in any order (the scan sorts them).
+    fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntryInfo>>;
+}
+
+/// The real file system. Every read opens the file with `File::open`, which is read-only, and
+/// closes it before returning, so no handle outlives a call.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FsReader;
+
+impl OriginalReader for FsReader {
+    fn metadata(&self, path: &Path) -> io::Result<FileMeta> {
+        let meta = std::fs::metadata(path)?;
+        let mtime_ns = match meta.modified()?.duration_since(UNIX_EPOCH) {
+            Ok(after) => i64::try_from(after.as_nanos()).unwrap_or(i64::MAX),
+            Err(before) => -i64::try_from(before.duration().as_nanos()).unwrap_or(i64::MAX),
+        };
+        Ok(FileMeta {
+            size: meta.len(),
+            mtime_ns,
+        })
+    }
+
+    fn read_at(&self, path: &Path, offset: u64, len: usize) -> io::Result<Vec<u8>> {
+        let mut file = File::open(path)?;
+        file.seek(SeekFrom::Start(offset))?;
+        // Callers clamp `len` to the file size; the cap only bounds the first allocation.
+        let mut buf = Vec::with_capacity(len.min(1 << 26));
+        file.take(len as u64).read_to_end(&mut buf)?;
+        Ok(buf)
+    }
+
+    fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntryInfo>> {
+        let mut entries = Vec::new();
+        for entry in std::fs::read_dir(path)? {
+            let entry = entry?;
+            // `DirEntry::file_type` does not follow links, like `symlink_metadata`.
+            let kind_of = entry.file_type()?;
+            let kind = if kind_of.is_symlink() {
+                EntryKind::Symlink
+            } else if kind_of.is_dir() {
+                EntryKind::Dir
+            } else if kind_of.is_file() {
+                EntryKind::File
+            } else {
+                EntryKind::Other
+            };
+            entries.push(DirEntryInfo {
+                name: entry.file_name(),
+                kind,
+            });
+        }
+        Ok(entries)
+    }
+}
+
+/// Everything the core takes from the outside world.
+#[derive(Clone)]
+pub struct Env {
+    /// The source of the current time.
+    pub clock: Arc<dyn Clock>,
+    /// The reader of original files.
+    pub reader: Arc<dyn OriginalReader>,
+}
+
+impl Env {
+    /// The real clock and the real file system.
+    pub fn system() -> Env {
+        Env {
+            clock: Arc::new(SystemClock),
+            reader: Arc::new(FsReader),
+        }
+    }
+
+    /// A fixed clock and the real file system, for tests and golden cases.
+    pub fn fixed(clock: Timestamp) -> Env {
+        Env {
+            clock: Arc::new(FixedClock(clock)),
+            reader: Arc::new(FsReader),
+        }
+    }
+}
+
+impl fmt::Debug for Env {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Env").finish_non_exhaustive()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fs_reader_reads_ranges_lists_and_reports_metadata() {
+        use std::io::Write as _;
+        // Test files come from `tempfile` so this module names no write-capable file API.
+        let dir = tempfile::tempdir().unwrap();
+        let mut named = tempfile::Builder::new()
+            .prefix("a")
+            .tempfile_in(dir.path())
+            .unwrap();
+        named.write_all(b"0123456789").unwrap();
+        named.flush().unwrap();
+        let file = named.path().to_path_buf();
+        let _sub = tempfile::Builder::new()
+            .prefix("b")
+            .tempdir_in(dir.path())
+            .unwrap();
+        let reader = FsReader;
+        assert_eq!(reader.read_at(&file, 2, 3).unwrap(), b"234");
+        assert_eq!(
+            reader.read_at(&file, 8, 10).unwrap(),
+            b"89",
+            "short at the end"
+        );
+        assert!(reader.read_at(&file, 20, 4).unwrap().is_empty());
+        let meta = reader.metadata(&file).unwrap();
+        assert_eq!(meta.size, 10);
+        assert!(meta.mtime_ns > 0);
+        let mut listed = reader.read_dir(dir.path()).unwrap();
+        listed.sort_by(|a, b| a.name.cmp(&b.name));
+        assert_eq!(listed.len(), 2);
+        assert_eq!(listed[0].kind, EntryKind::File);
+        assert_eq!(listed[1].kind, EntryKind::Dir);
+        assert!(reader.read_dir(&file).is_err());
+    }
+
+    #[test]
+    fn fixed_env_uses_the_fixed_clock() {
+        let instant: Timestamp = "2026-01-01T00:00:00.000Z".parse().unwrap();
+        let env = Env::fixed(instant);
+        assert_eq!(env.clock.now_utc(), instant);
+        assert_eq!(format!("{env:?}"), "Env { .. }");
+    }
 
     #[test]
     fn epoch_prints_as_rfc3339_with_milliseconds() {

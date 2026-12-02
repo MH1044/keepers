@@ -3,7 +3,7 @@
 | NN | Module | Goal | Tier | Depends on | Status |
 |---|---|---|---|---|---|
 | 00 | [scaffold](modules/00-scaffold.md) | repository, documents, `verify`, hygiene test, golden harness, fixture generator, CI, hello-world window | load-bearing (hygiene, harness) | none | Done (2026-10-27) |
-| 01 | [ingest-and-previews](modules/01-ingest-and-previews.md) | open a folder, get every frame with EXIF, identity and a thumbnail from the embedded preview | load-bearing | 00 | Planned |
+| 01 | [ingest-and-previews](modules/01-ingest-and-previews.md) | open a folder, get every frame with EXIF, identity and a thumbnail from the embedded preview | load-bearing | 00 | Done (2026-12-02) |
 | 02 | [technical-scores](modules/02-technical-scores.md) | sharpness, motion, exposure and noise per frame, versioned and cached | load-bearing | 01 | Planned |
 | 03 | [faces-and-eyes](modules/03-faces-and-eyes.md) | model registry and downloads; faces, face sharpness, eyes open or closed | load-bearing | 02 | Planned |
 | 04 | [groups-and-duplicates](modules/04-groups-and-duplicates.md) | bursts, near-duplicates and scenes | load-bearing | 02, 03 (registry) | Planned |

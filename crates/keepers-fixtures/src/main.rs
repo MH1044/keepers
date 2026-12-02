@@ -6,8 +6,13 @@
 //! committed SHA-256 manifest proves the output is identical on Windows and Linux.
 
 mod blur;
+mod containers;
+mod exif_sets;
 mod exif_writer;
+mod pairs;
 mod scene;
+mod tiff_writer;
+mod truth;
 
 use std::fs;
 use std::io::{self, Cursor, Write};
@@ -80,6 +85,12 @@ fn generate(out: &Path, seed: u64) -> io::Result<()> {
     fs::create_dir_all(out)?;
     let written = write_basic(&out.join("basic"), seed)?;
     println!("fixtures: basic ({written} files)");
+    let written = exif_sets::write(&out.join("exif"), seed)?;
+    println!("fixtures: exif ({written} files)");
+    let written = containers::write(&out.join("containers"), seed)?;
+    println!("fixtures: containers ({written} files)");
+    let written = pairs::write(&out.join("pairs"), seed)?;
+    println!("fixtures: pairs ({written} files)");
     Ok(())
 }
 

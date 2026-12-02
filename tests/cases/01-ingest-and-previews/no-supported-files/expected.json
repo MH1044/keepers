@@ -1,0 +1,5 @@
+{
+  "schema": "keepers.error/1",
+  "code": "no_supported_files",
+  "message": "No supported photos in this folder (JPEG, CR2, CR3, NEF, ARW, RAF, ORF, RW2, DNG)."
+}

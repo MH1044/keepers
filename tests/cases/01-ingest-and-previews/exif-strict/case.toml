@@ -1,0 +1,11 @@
+description = "--strict on a folder without per-file errors still exits 0"
+fixture = "gen/exif"
+args = ["scan", "{fixture}", "--json", "--strict", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+
+[tolerance]
+# Rationals become f64 (1/250 -> 0.004); the expected values are those quotients.
+"/frames/*/focal_mm" = { rel = 1e-9 }
+"/frames/*/shutter_s" = { rel = 1e-9 }
+"/frames/*/aperture" = { rel = 1e-9 }

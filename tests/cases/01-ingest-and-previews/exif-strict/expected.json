@@ -1,0 +1,217 @@
+{
+  "schema": "keepers.scan/1",
+  "shoot_id": "d3af3d5873bad70da996eefa8f924261",
+  "matched": "new",
+  "frame_count": 8,
+  "frames": [
+    {
+      "index": 0,
+      "frame_id": "111ce31e1859a681476d478ef972086a",
+      "files": [
+        {
+          "path": "IMG_0007.jpg",
+          "format": "jpeg",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-05-14T09:29:59",
+      "capture_offset": null,
+      "make": "Fixture Optics",
+      "model": "FX-10",
+      "lens": "FX 50mm F1.8",
+      "focal_mm": 50.0,
+      "shutter_s": 0.008,
+      "aperture": 2.0,
+      "iso": 800,
+      "orientation": 1,
+      "preview": {
+        "width": 200,
+        "height": 150,
+        "source": "jpeg:file"
+      }
+    },
+    {
+      "index": 1,
+      "frame_id": "4f1f541f612a81539b132c90f40e342a",
+      "files": [
+        {
+          "path": "IMG_0002.jpg",
+          "format": "jpeg",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-05-14T09:30:00.050",
+      "capture_offset": "+02:00",
+      "make": "Fixture Optics",
+      "model": "FX-10",
+      "lens": "FX 24-70mm F2.8",
+      "focal_mm": 24.0,
+      "shutter_s": 0.000125,
+      "aperture": 4.0,
+      "iso": 100,
+      "orientation": 3,
+      "preview": {
+        "width": 640,
+        "height": 480,
+        "source": "jpeg:file"
+      }
+    },
+    {
+      "index": 2,
+      "frame_id": "a790c838f8e8835e2c5d34660d8d4a80",
+      "files": [
+        {
+          "path": "IMG_0001.jpg",
+          "format": "jpeg",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-05-14T09:30:00.340",
+      "capture_offset": "+02:00",
+      "make": "Fixture Optics",
+      "model": "FX-10",
+      "lens": "FX 50mm F1.8",
+      "focal_mm": 50.0,
+      "shutter_s": 0.004,
+      "aperture": 2.8,
+      "iso": 200,
+      "orientation": 1,
+      "preview": {
+        "width": 640,
+        "height": 480,
+        "source": "jpeg:file"
+      }
+    },
+    {
+      "index": 3,
+      "frame_id": "2cf1b3e43c7e1dab3c7ce3500691fb8e",
+      "files": [
+        {
+          "path": "IMG_0003.jpg",
+          "format": "jpeg",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-05-14T09:30:00.500",
+      "capture_offset": "+02:00",
+      "make": "Fixture Optics",
+      "model": "FX-20 Mark II",
+      "lens": "FX 85mm F1.4",
+      "focal_mm": 85.0,
+      "shutter_s": 0.3333333333333333,
+      "aperture": 1.4,
+      "iso": 3200,
+      "orientation": 6,
+      "preview": {
+        "width": 480,
+        "height": 640,
+        "source": "jpeg:file"
+      }
+    },
+    {
+      "index": 4,
+      "frame_id": "88183d9c506dcc6741566a7ec0f420d6",
+      "files": [
+        {
+          "path": "IMG_0004.jpg",
+          "format": "jpeg",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-05-14T09:30:01.123",
+      "capture_offset": "+02:00",
+      "make": "Fixture Optics",
+      "model": "FX-20 Mark II",
+      "lens": null,
+      "focal_mm": null,
+      "shutter_s": 30.0,
+      "aperture": 16.0,
+      "iso": 64,
+      "orientation": 8,
+      "preview": {
+        "width": 480,
+        "height": 640,
+        "source": "jpeg:file"
+      }
+    },
+    {
+      "index": 5,
+      "frame_id": "67db9bd2412bdd8fd8476f2d37f2f086",
+      "files": [
+        {
+          "path": "IMG_0005.jpg",
+          "format": "jpeg",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-05-14T10:15:00",
+      "capture_offset": "-07:00",
+      "make": "Fixture Optics",
+      "model": "FX-30",
+      "lens": "FX 35mm F2",
+      "focal_mm": 35.0,
+      "shutter_s": 0.016666666666666666,
+      "aperture": 5.6,
+      "iso": 12800,
+      "orientation": 1,
+      "preview": {
+        "width": 800,
+        "height": 600,
+        "source": "jpeg:file"
+      }
+    },
+    {
+      "index": 6,
+      "frame_id": "e7637dbf6421fe3a2ae7c1c08b79ca69",
+      "files": [
+        {
+          "path": "IMG_0006.jpg",
+          "format": "jpeg",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-05-14T11:00:00",
+      "capture_offset": "+09:00",
+      "make": "Second Maker",
+      "model": "SM-1",
+      "lens": null,
+      "focal_mm": 135.0,
+      "shutter_s": 0.001,
+      "aperture": null,
+      "iso": 400,
+      "orientation": 1,
+      "preview": {
+        "width": 320,
+        "height": 240,
+        "source": "jpeg:file"
+      }
+    },
+    {
+      "index": 7,
+      "frame_id": "97012c0134f94dd9790472bf47fefff9",
+      "files": [
+        {
+          "path": "IMG_0008.jpg",
+          "format": "jpeg",
+          "role": "primary"
+        }
+      ],
+      "capture_time": null,
+      "capture_offset": null,
+      "make": "Fixture Optics",
+      "model": "FX-10",
+      "lens": null,
+      "focal_mm": null,
+      "shutter_s": null,
+      "aperture": null,
+      "iso": 100,
+      "orientation": 1,
+      "preview": {
+        "width": 300,
+        "height": 200,
+        "source": "jpeg:file"
+      }
+    }
+  ],
+  "errors": []
+}

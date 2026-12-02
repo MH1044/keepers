@@ -1,0 +1,207 @@
+{
+  "schema": "keepers.scan/1",
+  "shoot_id": "55fd31dbd2a7f09bf42a6259bb329820",
+  "matched": "new",
+  "frame_count": 7,
+  "frames": [
+    {
+      "index": 0,
+      "frame_id": "07ce6bed7be7a65bce368b6db5aff49e",
+      "files": [
+        {
+          "path": "IMG_0003.CR2",
+          "format": "cr2",
+          "role": "primary"
+        },
+        {
+          "path": "img_0003.jpg",
+          "format": "jpeg",
+          "role": "companion"
+        }
+      ],
+      "capture_time": "2019-07-20T13:00:00",
+      "capture_offset": null,
+      "make": "Keepers Fixtures",
+      "model": "Synthetic CR2",
+      "lens": null,
+      "focal_mm": null,
+      "shutter_s": null,
+      "aperture": null,
+      "iso": null,
+      "orientation": 1,
+      "preview": {
+        "width": 1536,
+        "height": 1024,
+        "source": "jpeg:file"
+      }
+    },
+    {
+      "index": 1,
+      "frame_id": "076218044ea8acd6ab1ca1744e58402e",
+      "files": [
+        {
+          "path": "IMG_0001.dng",
+          "format": "dng",
+          "role": "primary"
+        },
+        {
+          "path": "IMG_0001.jpg",
+          "format": "jpeg",
+          "role": "companion"
+        }
+      ],
+      "capture_time": "2019-07-20T14:00:00",
+      "capture_offset": null,
+      "make": "Keepers Fixtures",
+      "model": "Synthetic DNG",
+      "lens": null,
+      "focal_mm": null,
+      "shutter_s": null,
+      "aperture": null,
+      "iso": 100,
+      "orientation": 1,
+      "preview": {
+        "width": 1536,
+        "height": 1024,
+        "source": "dng:subifd-strip"
+      }
+    },
+    {
+      "index": 2,
+      "frame_id": "8071001daaf1d7aa4b1581992a966a6d",
+      "files": [
+        {
+          "path": "other/IMG_0001.jpg",
+          "format": "jpeg",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-07-20T14:00:05",
+      "capture_offset": null,
+      "make": "Keepers Fixtures",
+      "model": "Synthetic JPEG",
+      "lens": null,
+      "focal_mm": null,
+      "shutter_s": null,
+      "aperture": null,
+      "iso": null,
+      "orientation": 1,
+      "preview": {
+        "width": 800,
+        "height": 533,
+        "source": "jpeg:file"
+      }
+    },
+    {
+      "index": 3,
+      "frame_id": "4eda931add10a4d48ca1738bb2c25d00",
+      "files": [
+        {
+          "path": "IMG_0002.jpg",
+          "format": "jpeg",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-07-20T14:00:10",
+      "capture_offset": null,
+      "make": "Keepers Fixtures",
+      "model": "Synthetic JPEG",
+      "lens": null,
+      "focal_mm": null,
+      "shutter_s": null,
+      "aperture": null,
+      "iso": null,
+      "orientation": 1,
+      "preview": {
+        "width": 1024,
+        "height": 683,
+        "source": "jpeg:file"
+      }
+    },
+    {
+      "index": 4,
+      "frame_id": "7741fa328272107456e5283d4a11292d",
+      "files": [
+        {
+          "path": "IMG_0004.arw",
+          "format": "arw",
+          "role": "primary"
+        }
+      ],
+      "capture_time": null,
+      "capture_offset": null,
+      "make": "Keepers Fixtures",
+      "model": "Synthetic ARW",
+      "lens": null,
+      "focal_mm": null,
+      "shutter_s": null,
+      "aperture": null,
+      "iso": null,
+      "orientation": 1,
+      "preview": {
+        "width": 320,
+        "height": 213,
+        "source": "arw:ifd0-jpeg"
+      }
+    },
+    {
+      "index": 5,
+      "frame_id": "444276cf77ea8d5e79d02bd396da1b78",
+      "files": [
+        {
+          "path": "IMG_0004.jpg",
+          "format": "jpeg",
+          "role": "primary"
+        }
+      ],
+      "capture_time": null,
+      "capture_offset": null,
+      "make": null,
+      "model": null,
+      "lens": null,
+      "focal_mm": null,
+      "shutter_s": null,
+      "aperture": null,
+      "iso": null,
+      "orientation": 1,
+      "preview": {
+        "width": 640,
+        "height": 427,
+        "source": "jpeg:file"
+      }
+    },
+    {
+      "index": 6,
+      "frame_id": "0046cfd85574657bc374a441f6e6f805",
+      "files": [
+        {
+          "path": "IMG_0004.nef",
+          "format": "nef",
+          "role": "primary"
+        }
+      ],
+      "capture_time": null,
+      "capture_offset": null,
+      "make": "Keepers Fixtures",
+      "model": "Synthetic NEF",
+      "lens": null,
+      "focal_mm": null,
+      "shutter_s": null,
+      "aperture": null,
+      "iso": null,
+      "orientation": 1,
+      "preview": {
+        "width": 320,
+        "height": 213,
+        "source": "nef:subifd-jpeg"
+      }
+    }
+  ],
+  "errors": [
+    {
+      "path": "IMG_0002_copy.jpg",
+      "code": "duplicate_file",
+      "message": "IMG_0002_copy.jpg: identical to IMG_0002.jpg; skipped."
+    }
+  ]
+}

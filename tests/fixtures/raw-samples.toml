@@ -1,0 +1,24 @@
+# Real RAW samples for module 01 (docs/TESTING.md §4). Each file is downloaded by checksum into
+# tests/fixtures/raw/ (ignored, never committed) by scripts/fetch-raw-samples.sh, and the test
+# `acceptance_18_real_samples_match_recorded_values` in
+# crates/keepers-core/tests/01_ingest_and_previews.rs checks Keepers against the values recorded
+# here. Without the downloaded files that test prints
+# "skipped: raw samples not downloaded (scripts/fetch-raw-samples.sh)".
+#
+# The list stays empty until each entry's make, model and preview size are recorded from one
+# ExifTool run on the downloaded file. Only files whose listed licence is CC0 are used.
+#
+# One table per sample:
+#
+# [[sample]]
+# file = "canon/example.cr3"          # path under tests/fixtures/raw/
+# url = "https://raw.pixls.us/..."    # where scripts/fetch-raw-samples.sh downloads it from
+# sha256 = "<64 lowercase hex digits of the file>"
+# licence = "CC0-1.0"                 # as listed at the source
+# make = "..."                        # EXIF Make, as ExifTool prints it
+# model = "..."                       # EXIF Model, as ExifTool prints it
+# preview_width = 0                   # the largest embedded JPEG preview, as stored (its SOF)
+# preview_height = 0
+# reference = "ExifTool <version>"    # the ExifTool version the values came from
+
+schema = 1

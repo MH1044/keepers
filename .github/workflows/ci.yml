@@ -55,3 +55,28 @@ jobs:
       - name: verify
         shell: bash
         run: sh scripts/verify.sh
+
+  raw-samples:
+    name: raw-samples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust toolchain (from rust-toolchain.toml)
+        run: |
+          rustup toolchain install
+          rustup show active-toolchain
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Restore real RAW samples
+        uses: actions/cache@v4
+        with:
+          path: tests/fixtures/raw
+          key: raw-samples-${{ hashFiles('tests/fixtures/raw-samples.toml') }}
+
+      - name: Fetch real RAW samples (checksum verified)
+        run: sh scripts/fetch-raw-samples.sh
+
+      - name: Real-sample tests
+        run: cargo test -p keepers-core --test 01_ingest_and_previews real_samples

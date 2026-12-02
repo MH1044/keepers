@@ -1,0 +1,4 @@
+description = "Without --json the scan prints a summary line and exits 0"
+fixture = "gen/exif"
+args = ["scan", "{fixture}", "--data-dir", "{tmp}"]
+exit_code = 0

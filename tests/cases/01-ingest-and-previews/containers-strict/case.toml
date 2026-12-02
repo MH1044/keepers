@@ -1,0 +1,11 @@
+description = "Acceptance 5: with --strict the same document is printed and the per-file errors make the exit code 2"
+fixture = "gen/containers"
+args = ["scan", "{fixture}", "--json", "--strict", "--data-dir", "{tmp}"]
+exit_code = 2
+stdout = "expected.json"
+
+[tolerance]
+# Rationals become f64 (1/250 -> 0.004); the expected values are those quotients.
+"/frames/*/focal_mm" = { rel = 1e-9 }
+"/frames/*/shutter_s" = { rel = 1e-9 }
+"/frames/*/aperture" = { rel = 1e-9 }

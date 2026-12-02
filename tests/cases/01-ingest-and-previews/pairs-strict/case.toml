@@ -1,0 +1,5 @@
+description = "--strict with a duplicate_file error prints the document and exits 2"
+fixture = "gen/pairs"
+args = ["scan", "{fixture}", "--json", "--strict", "--data-dir", "{tmp}"]
+exit_code = 2
+stdout = "expected.json"

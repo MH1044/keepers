@@ -1,0 +1,5 @@
+description = "Acceptance 6: IMG_0001.dng + IMG_0001.jpg are one frame (DNG primary), the byte-identical copy gives duplicate_file naming the original, two RAWs with one stem stay separate"
+fixture = "gen/pairs"
+args = ["scan", "{fixture}", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"

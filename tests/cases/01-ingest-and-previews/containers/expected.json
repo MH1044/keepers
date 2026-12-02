@@ -1,0 +1,238 @@
+{
+  "schema": "keepers.scan/1",
+  "shoot_id": "4dc14f71fb499383a3d0c23c263f5f60",
+  "matched": "new",
+  "frame_count": 8,
+  "frames": [
+    {
+      "index": 0,
+      "frame_id": "4935d2558152f47e841191b5bb6c89a1",
+      "files": [
+        {
+          "path": "IMG_2002.CR3",
+          "format": "cr3",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-06-01T10:00:01",
+      "capture_offset": "+01:00",
+      "make": "Keepers Fixtures",
+      "model": "Synthetic CR3",
+      "lens": "Lens B 70-200mm",
+      "focal_mm": 200.0,
+      "shutter_s": 0.000625,
+      "aperture": 2.8,
+      "iso": 1600,
+      "orientation": 1,
+      "preview": {
+        "width": 1536,
+        "height": 1024,
+        "source": "cr3:mdat-track1"
+      }
+    },
+    {
+      "index": 1,
+      "frame_id": "09d4ee8543be337328aa1e86fee6b3db",
+      "files": [
+        {
+          "path": "P2005.ORF",
+          "format": "orf",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-06-01T10:00:02.500",
+      "capture_offset": "+09:00",
+      "make": "Keepers Fixtures",
+      "model": "Synthetic ORF",
+      "lens": "Lens E 12-40mm",
+      "focal_mm": 12.0,
+      "shutter_s": 0.03333333333333333,
+      "aperture": 2.8,
+      "iso": 200,
+      "orientation": 1,
+      "preview": {
+        "width": 1536,
+        "height": 1024,
+        "source": "orf:makernote-preview"
+      }
+    },
+    {
+      "index": 2,
+      "frame_id": "132814e1ae08ba715d2f98cb1930e4e4",
+      "files": [
+        {
+          "path": "DSC02004.ARW",
+          "format": "arw",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-06-01T10:00:03",
+      "capture_offset": "-05:00",
+      "make": "Keepers Fixtures",
+      "model": "Synthetic ARW",
+      "lens": null,
+      "focal_mm": 90.0,
+      "shutter_s": 0.0125,
+      "aperture": 5.6,
+      "iso": 6400,
+      "orientation": 1,
+      "preview": {
+        "width": 1536,
+        "height": 1024,
+        "source": "arw:ifd0-jpeg"
+      }
+    },
+    {
+      "index": 3,
+      "frame_id": "49d5113dd3a8f15158b6df9b6ab57121",
+      "files": [
+        {
+          "path": "IMG_2007.DNG",
+          "format": "dng",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-06-01T10:00:04",
+      "capture_offset": null,
+      "make": "Keepers Fixtures",
+      "model": "Synthetic DNG",
+      "lens": "Lens G 24-50mm",
+      "focal_mm": 24.5,
+      "shutter_s": 0.008,
+      "aperture": 8.0,
+      "iso": 100,
+      "orientation": 1,
+      "preview": {
+        "width": 1536,
+        "height": 1024,
+        "source": "dng:subifd-strip"
+      }
+    },
+    {
+      "index": 4,
+      "frame_id": "af0b2917bb87b5a0c1c15565c0f2131a",
+      "files": [
+        {
+          "path": "IMG_2001.CR2",
+          "format": "cr2",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-06-01T10:00:05.250",
+      "capture_offset": "+01:00",
+      "make": "Keepers Fixtures",
+      "model": "Synthetic CR2",
+      "lens": "Lens A 24-105mm",
+      "focal_mm": 50.0,
+      "shutter_s": 0.005,
+      "aperture": 4.0,
+      "iso": 400,
+      "orientation": 1,
+      "preview": {
+        "width": 1536,
+        "height": 1024,
+        "source": "cr2:ifd0-strip"
+      }
+    },
+    {
+      "index": 5,
+      "frame_id": "67606bb7c6fe3e397bcbe48023bf8f9b",
+      "files": [
+        {
+          "path": "P2006.RW2",
+          "format": "rw2",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-06-01T10:00:06.123",
+      "capture_offset": "+02:00",
+      "make": "Keepers Fixtures",
+      "model": "Synthetic RW2",
+      "lens": "Lens F 25mm",
+      "focal_mm": 25.0,
+      "shutter_s": 0.00025,
+      "aperture": 1.7,
+      "iso": 160,
+      "orientation": 1,
+      "preview": {
+        "width": 1536,
+        "height": 1024,
+        "source": "rw2:jpgfromraw"
+      }
+    },
+    {
+      "index": 6,
+      "frame_id": "62e61604bce381df985bbad967ccdcb3",
+      "files": [
+        {
+          "path": "DSC_2003.NEF",
+          "format": "nef",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-06-01T10:00:07.700",
+      "capture_offset": null,
+      "make": "Keepers Fixtures",
+      "model": "Synthetic NEF",
+      "lens": "Lens C 35mm",
+      "focal_mm": 35.0,
+      "shutter_s": 0.002,
+      "aperture": 1.8,
+      "iso": 100,
+      "orientation": 1,
+      "preview": {
+        "width": 1536,
+        "height": 1024,
+        "source": "nef:subifd-jpeg"
+      }
+    },
+    {
+      "index": 7,
+      "frame_id": "8b9c9979a7ae324cd121510bb93789f3",
+      "files": [
+        {
+          "path": "DSCF2008.RAF",
+          "format": "raf",
+          "role": "primary"
+        }
+      ],
+      "capture_time": "2019-06-01T10:00:08.900",
+      "capture_offset": "+00:00",
+      "make": "Keepers Fixtures",
+      "model": "Synthetic RAF",
+      "lens": "Lens H 56mm",
+      "focal_mm": 56.0,
+      "shutter_s": 0.4,
+      "aperture": 1.2,
+      "iso": 320,
+      "orientation": 1,
+      "preview": {
+        "width": 1536,
+        "height": 1024,
+        "source": "raf:jpeg"
+      }
+    }
+  ],
+  "errors": [
+    {
+      "path": "broken/bad-box.cr3",
+      "code": "corrupt_container",
+      "message": "broken/bad-box.cr3: the file structure is damaged; skipped."
+    },
+    {
+      "path": "broken/cfa-only.dng",
+      "code": "no_preview",
+      "message": "broken/cfa-only.dng: no usable embedded preview was found; skipped."
+    },
+    {
+      "path": "broken/png-bytes.cr2",
+      "code": "unsupported_format",
+      "message": "broken/png-bytes.cr2: this file's contents do not match its type; skipped."
+    },
+    {
+      "path": "broken/truncated.cr3",
+      "code": "truncated_file",
+      "message": "broken/truncated.cr3: the file ends early (truncated); skipped."
+    }
+  ]
+}

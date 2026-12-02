@@ -1,0 +1,5 @@
+{
+  "schema": "keepers.error/1",
+  "code": "not_a_folder",
+  "message": "Not a folder: tests/fixtures/gen/exif/truth.toml"
+}

@@ -1,0 +1,5 @@
+description = "Acceptance 14: a file path gives not_a_folder with the path as given, exit 1"
+fixture = "gen/exif"
+args = ["scan", "tests/fixtures/gen/exif/truth.toml", "--json", "--data-dir", "{tmp}"]
+exit_code = 1
+stdout = "expected.json"

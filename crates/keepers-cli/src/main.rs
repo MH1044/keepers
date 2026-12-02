@@ -5,12 +5,17 @@
 
 use std::ffi::OsString;
 use std::io::Write;
+use std::sync::Arc;
 
 use clap::error::ErrorKind;
 use clap::{Parser, Subcommand};
-use keepers_core::env::{Clock, FixedClock, SystemClock, Timestamp};
+use keepers_core::env::{CancelToken, Clock, FixedClock, SystemClock, Timestamp};
 use keepers_core::error::{ErrorDocument, ExitCode};
 use serde::Serialize;
+
+mod commands {
+    pub mod scan;
+}
 
 const VERSION_SCHEMA: &str = "keepers.version/1";
 const HELP_HINT: &str = "Run keepers --help.";
@@ -37,6 +42,9 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Command {
+    /// List every photo in a folder with its EXIF, identity and embedded preview
+    Scan(commands::scan::ScanArgs),
+
     /// Any command this version does not know.
     #[command(external_subcommand)]
     Unknown(Vec<OsString>),
@@ -86,16 +94,16 @@ impl Outcome {
 }
 
 /// `KEEPERS_FIXED_CLOCK=<rfc3339>` selects a fixed clock (tests only); otherwise the system clock.
-fn clock_from_env(value: Option<&str>) -> Result<Box<dyn Clock>, ErrorDocument> {
+fn clock_from_env(value: Option<&str>) -> Result<Arc<dyn Clock>, ErrorDocument> {
     match value {
-        None | Some("") => Ok(Box::new(SystemClock)),
+        None | Some("") => Ok(Arc::new(SystemClock)),
         Some(text) => {
             let instant: Timestamp = text.parse().map_err(|_| {
                 ErrorDocument::usage(format!(
                     "KEEPERS_FIXED_CLOCK is not an RFC 3339 timestamp: '{text}'."
                 ))
             })?;
-            Ok(Box::new(FixedClock(instant)))
+            Ok(Arc::new(FixedClock(instant)))
         }
     }
 }
@@ -104,10 +112,30 @@ fn wants_json(argv: &[OsString]) -> bool {
     argv.iter().skip(1).any(|arg| arg == "--json")
 }
 
+/// What a command takes from the process besides its arguments.
+struct Process<'a> {
+    env_var: &'a dyn Fn(&str) -> Option<OsString>,
+    cancel: CancelToken,
+    progress_line: &'a (dyn Fn(&str) + Send + Sync),
+}
+
+/// Runs with no environment variables, a fresh cancellation token and progress discarded.
+#[cfg(test)]
 fn run(argv: &[OsString], fixed_clock: Option<&str>) -> Outcome {
+    let no_vars = |_: &str| None;
+    let discard = |_: &str| {};
+    let process = Process {
+        env_var: &no_vars,
+        cancel: CancelToken::new(),
+        progress_line: &discard,
+    };
+    run_with(argv, fixed_clock, &process)
+}
+
+fn run_with(argv: &[OsString], fixed_clock: Option<&str>, process: &Process<'_>) -> Outcome {
     let json = wants_json(argv);
-    // Later commands take the clock; parsing it here makes a bad value a usage error everywhere.
-    let _clock = match clock_from_env(fixed_clock) {
+    // Parsing the clock first makes a bad value a usage error for every command.
+    let clock = match clock_from_env(fixed_clock) {
         Ok(clock) => clock,
         Err(doc) => return Outcome::error(ExitCode::Usage, &doc, json),
     };
@@ -148,6 +176,22 @@ fn run(argv: &[OsString], fixed_clock: Option<&str>) -> Outcome {
     }
 
     match cli.command {
+        Some(Command::Scan(args)) => {
+            let ctx = commands::scan::Context {
+                clock,
+                env_var: process.env_var,
+                cancel: process.cancel.clone(),
+                progress_line: process.progress_line,
+            };
+            match commands::scan::run(&args, json, &ctx) {
+                Ok((exit, stdout)) => Outcome {
+                    exit,
+                    stdout,
+                    stderr: String::new(),
+                },
+                Err((exit, doc)) => Outcome::error(exit, &doc, json),
+            }
+        }
         Some(Command::Unknown(args)) => {
             let name = args
                 .first()
@@ -166,7 +210,23 @@ fn run(argv: &[OsString], fixed_clock: Option<&str>) -> Outcome {
 fn main() {
     let argv: Vec<OsString> = std::env::args_os().collect();
     let fixed_clock = std::env::var("KEEPERS_FIXED_CLOCK").ok();
-    let outcome = run(&argv, fixed_clock.as_deref());
+    // Ctrl-C cancels the running command through the token instead of killing the process,
+    // so a scan stops between files and leaves its caches consistent.
+    let cancel = CancelToken::new();
+    let on_interrupt = cancel.clone();
+    let _ = ctrlc::set_handler(move || on_interrupt.cancel());
+    let env_var = |name: &str| std::env::var_os(name);
+    let progress_line = |line: &str| {
+        let mut stderr = std::io::stderr().lock();
+        let _ = writeln!(stderr, "{line}");
+        let _ = stderr.flush();
+    };
+    let process = Process {
+        env_var: &env_var,
+        cancel,
+        progress_line: &progress_line,
+    };
+    let outcome = run_with(&argv, fixed_clock.as_deref(), &process);
     let mut stdout = std::io::stdout().lock();
     let mut stderr = std::io::stderr().lock();
     let _ = stdout.write_all(outcome.stdout.as_bytes());
@@ -284,5 +344,37 @@ mod tests {
         let out = run(&argv(&["--version", "--json"]), Some("noon"));
         assert_eq!(out.exit, ExitCode::Usage);
         assert!(out.stdout.contains("KEEPERS_FIXED_CLOCK"));
+    }
+
+    #[test]
+    fn scan_is_wired_with_its_flags() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = tmp.path().to_string_lossy().into_owned();
+        let out = run(
+            &argv(&[
+                "scan",
+                "no-such-folder",
+                "--json",
+                "--data-dir",
+                &data,
+                "--strict",
+            ]),
+            None,
+        );
+        assert_eq!(out.exit, ExitCode::Usage);
+        assert_eq!(
+            out.stdout,
+            "{\"schema\":\"keepers.error/1\",\"code\":\"not_a_folder\",\"message\":\"Not a folder: no-such-folder\"}\n"
+        );
+        let out = run(
+            &argv(&["scan", "no-such-folder", "--data-dir", &data]),
+            None,
+        );
+        assert_eq!(out.stderr, "error: Not a folder: no-such-folder\n");
+        let out = run(&argv(&["scan", ".", "--progress", "xml", "--json"]), None);
+        assert_eq!(out.exit, ExitCode::Usage);
+        assert!(out.stdout.contains("\"code\":\"usage\""));
+        let out = run(&argv(&["scan", "--json"]), None);
+        assert_eq!(out.exit, ExitCode::Usage);
     }
 }

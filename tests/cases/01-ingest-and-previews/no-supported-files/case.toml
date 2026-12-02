@@ -1,0 +1,4 @@
+description = "Acceptance 14: a folder with no supported photo (this case's own folder) gives no_supported_files, exit 1"
+args = ["scan", "tests/cases/01-ingest-and-previews/no-supported-files", "--json", "--data-dir", "{tmp}"]
+exit_code = 1
+stdout = "expected.json"

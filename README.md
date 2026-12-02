@@ -5,8 +5,10 @@ groups bursts and near-duplicates, marks the best frame of each, explains every 
 writes ratings that Lightroom Classic, Capture One and darktable read. Your original files are
 never written.
 
-**Status: pre-alpha.** The repository, build, tests and continuous integration exist (module 00
-of 12). Nothing culls yet. `docs/ROADMAP.md` lists what comes next and in which order.
+**Status: pre-alpha.** The repository, build, tests and continuous integration exist, and
+`keepers scan` lists every photo in a folder with its EXIF, a stable identity and a thumbnail
+taken from the preview embedded in the file (modules 00 and 01 of 12). Nothing culls yet.
+`docs/ROADMAP.md` lists what comes next and in which order.
 
 ## What it replaces
 
@@ -52,7 +54,15 @@ The command line:
 cargo run -q -p keepers-cli -- --version --json
 ```
 
-prints `{"schema":"keepers.version/1","name":"keepers","version":"0.1.0"}`.
+prints `{"schema":"keepers.version/1","name":"keepers","version":"0.1.0"}`. To scan a folder
+(here the generated test set, after `cargo run -p keepers-fixtures -- --out tests/fixtures/gen --seed 1`):
+
+```sh
+cargo run -q -p keepers-cli -- scan tests/fixtures/gen/basic --data-dir target/keepers-data
+```
+
+prints `3 frames in new shoot 4c2a2d8e6d55f081851e466879afbc0e; 0 files skipped.`; add `--json`
+for the full `keepers.scan/1` document. `docs/HANDBOOK.md` explains the options and the output.
 
 The desktop window (a title and the version, for now):
 
@@ -73,7 +83,7 @@ For development with live reload of the window: `npm --prefix app run tauri dev`
 | `app/` | the React window; `app/src-tauri/` the Tauri host that only marshals |
 | `tests/cases/` | golden cases, one directory per module |
 | `tests/fixtures/` | the fixture manifest; generated files are not committed |
-| `scripts/` | `verify.sh`, `verify.ps1`, `release-check.sh` |
+| `scripts/` | `verify.sh`, `verify.ps1`, `release-check.sh`, `fetch-raw-samples.sh` |
 | `docs/` | product, architecture, testing, roadmap, one spec per module, decision records |
 
 ## Documents

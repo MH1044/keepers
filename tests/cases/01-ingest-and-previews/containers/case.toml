@@ -1,0 +1,11 @@
+description = "Acceptance 4 and 5: every family file yields its 1536 x 1024 preview from the location in truth.toml; the broken files give their errors with the table's messages; exit 0"
+fixture = "gen/containers"
+args = ["scan", "{fixture}", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+
+[tolerance]
+# Rationals become f64 (1/250 -> 0.004); the expected values are those quotients.
+"/frames/*/focal_mm" = { rel = 1e-9 }
+"/frames/*/shutter_s" = { rel = 1e-9 }
+"/frames/*/aperture" = { rel = 1e-9 }
