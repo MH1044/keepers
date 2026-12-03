@@ -1,0 +1,8 @@
+description = "Behaviour (CLI): when the scan finds no usable frame (gen/containers/broken holds only files that are skipped) no cache is opened and the document has no frames, the scan's errors and a zero summary; exit 0"
+fixture = "gen/containers"
+args = ["score", "{fixture}/broken", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+# shoot_id: the first 16 bytes hex of SHA-256 over "keepers-shoot-v1\n" with no frame ids
+# (docs/ARCHITECTURE.md §4), computed by hand. Errors: the four broken/ entries of
+# tests/fixtures/gen/containers/truth.toml, with paths relative to the scanned folder, sorted.

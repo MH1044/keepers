@@ -1,0 +1,20 @@
+description = "Scope 7 and acceptance 9: --threads 1 prints the same document as the default thread count (the blur-ladder reference values)"
+fixture = "gen/blur-ladder"
+args = ["score", "{fixture}", "--json", "--threads", "1", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+
+[tolerance]
+# The same reference values as the blur-ladder case (crates/keepers-core/tests/support/reference.rs).
+"/frames/*/sharpness/lap_var" = { rel = 1e-4 }
+"/frames/*/sharpness/tile_max" = { rel = 1e-4 }
+"/frames/*/sharpness/tenengrad" = { rel = 1e-4 }
+"/frames/*/motion/anisotropy" = { rel = 1e-4 }
+"/frames/*/motion/angle_deg" = { rel = 1e-4 }
+"/frames/*/exposure/mean_luma" = { rel = 1e-4 }
+# The two shares are pixel counts: frames here hold a few working-image pixels one level from
+# the thresholds (249, luma 6), so a share that is exactly 0 on one machine may be a few pixels
+# on another. 0.01 points is 70 pixels of a 1024 x 683 working image.
+"/frames/*/exposure/clip_high_pct" = { abs = 0.01 }
+"/frames/*/exposure/crush_low_pct" = { abs = 0.01 }
+"/frames/*/noise/sigma" = { rel = 1e-4 }

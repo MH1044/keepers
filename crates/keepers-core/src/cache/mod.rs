@@ -3,6 +3,7 @@
 //! connection is opened here and closed before the function that opened it returns.
 
 pub(crate) mod index;
+pub(crate) mod scores;
 
 use std::fmt;
 use std::fs;
@@ -17,7 +18,8 @@ use crate::ingest::{FileError, FileErrorCode, FileId, Format, FrameId, Role, Sho
 use crate::paths::DataDir;
 
 /// The cache schema version (`PRAGMA user_version`). Any other value deletes and rebuilds it.
-pub const CACHE_USER_VERSION: i32 = 1;
+/// Version 2 adds the `scores` table (module 02).
+pub const CACHE_USER_VERSION: i32 = 2;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -374,7 +376,9 @@ pub(crate) fn load(data: &DataDir, shoot: &ShootId) -> Result<Contents, CacheErr
 
 /// Replaces a shoot's rows with a scan's. Frames are updated in place (not deleted and
 /// re-inserted) so that later modules' per-frame rows survive a rescan; frames no longer in the
-/// folder are removed.
+/// folder are removed. Score rows go with them, and so do the score rows of a frame whose preview
+/// moved (another file, offset or length) or whose orientation changed, since its working image
+/// is then another image. This is explicit SQL: foreign keys are not enforced.
 pub(crate) fn store(
     data: &DataDir,
     shoot: &ShootId,
@@ -421,8 +425,22 @@ pub(crate) fn store(
                 preview_source = excluded.preview_source, preview_w = excluded.preview_w,
                 preview_h = excluded.preview_h, thumb_ok = excluded.thumb_ok",
         )?;
+        // Runs before the frame's row is overwritten, so it compares the stored preview with
+        // the new one. `IS NOT` also treats a NULL as a change.
+        let mut drop_moved_scores = tx.prepare(
+            "DELETE FROM scores WHERE frame_id = ?1 AND EXISTS (SELECT 1 FROM frames
+                WHERE frame_id = ?1 AND (preview_file_id IS NOT ?2 OR preview_offset IS NOT ?3
+                    OR preview_length IS NOT ?4 OR orientation IS NOT ?5))",
+        )?;
         for fr in &contents.frames {
             let e = &fr.exif;
+            drop_moved_scores.execute(params![
+                fr.frame_id.0,
+                fr.preview_file_id.0,
+                fr.preview_offset as i64,
+                fr.preview_length as i64,
+                i64::from(e.orientation)
+            ])?;
             upsert_frame.execute(params![
                 fr.frame_id.0,
                 i64::from(fr.idx),
@@ -468,6 +486,10 @@ pub(crate) fn store(
         meta.execute(params!["app_version", crate::VERSION])?;
     }
     tx.execute("DELETE FROM frames WHERE idx < 0", [])?;
+    tx.execute(
+        "DELETE FROM scores WHERE frame_id NOT IN (SELECT frame_id FROM frames)",
+        [],
+    )?;
     tx.commit()?;
     Ok(())
 }
@@ -500,12 +522,12 @@ mod tests {
         let tables: i64 = conn
             .query_row(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'
-                 AND name IN ('meta', 'files', 'frames', 'file_errors')",
+                 AND name IN ('meta', 'files', 'frames', 'file_errors', 'scores')",
                 [],
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(tables, 4);
+        assert_eq!(tables, 5);
     }
 
     #[test]

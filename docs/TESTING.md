@@ -81,9 +81,9 @@ encoder; EXIF by a minimal in-house writer) into `tests/fixtures/gen/` (ignored)
 | `exif/` | 01 | 8 JPEGs with known Make, Model, LensModel, times, sub-seconds, offsets, orientation 1/3/6/8, one with GPS and serial tags, one with no date | EXIF values; GPS and serial never output; ordering |
 | `containers/` | 01 | one synthetic file per family (`.cr2 .nef .arw .orf .rw2 .dng` TIFF-structured, `.cr3` ISO-BMFF, `.raf`), each with a 160 × 120 and a 1536 × 1024 JPEG preview; `broken/` truncated and mislabelled copies | every preview path; the largest is chosen; per-file errors |
 | `pairs/` | 01 | `IMG_0001.dng` + `IMG_0001.jpg`, a lone JPEG, a byte-identical copy | pairing; duplicate handling |
-| `blur-ladder/` | 02 | base scene 1536 × 1024 at Gaussian σ 0, 0.5, 1, 2, 4, 8 | sharpness ordering |
-| `exposure/` | 02 | grey ramp (column value `floor(255x/(W−1))`) shifted −2 to +2 EV in linear light; flat patches of known area at 255 and 0 | clip and crush percentages from the sRGB formula |
-| `motion/`, `dof/` | 02 | linear motion blur of length 15 at 0°, 90°, 45°; sharp centre with a σ 4 surround | motion angle; tile maximum versus global |
+| `blur-ladder/` | 02 | base scene 1536 × 1024 at Gaussian σ 0, 0.5, 1, 2, 4, 8, one second apart | sharpness ordering; the score golden |
+| `exposure/` | 02 | grey ramp 1024 × 128 (column value `floor(255x/1023)`) shifted −2 to +2 EV in linear light; flat grey patches with 10% of the area at 255 and 25% at 0 | clip and crush percentages from the sRGB formula; flags |
+| `motion/`, `dof/` | 02 | linear motion blur of 15 samples at 0°, 45°, 90°; an 8-pixel checkerboard, and the same board σ 4 blurred except a centre covering 2 × 2 tiles | motion angle; tile maximum versus global |
 | `bursts/` | 04 | bursts of 5, 3 and 4 frames 0.2 s apart (shifts of 0 to 4 px, seeded noise); a near-duplicate pair 200 s apart; 4 distinct singletons 30 s apart | exact groups |
 | `long-burst/` | 04 | 50 frames 0.1 s apart except one 0.5 s gap between index 24 and 25 | the 40-frame split rule |
 | `wedding-mini/` | 05 | 40 frames in 3 scenes with planted blur, exposure faults and bursts, with the expected flags and reason codes in `truth.toml` | the automatic cull and its reasons |

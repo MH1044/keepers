@@ -5,31 +5,21 @@
 //! JPEGs from the `image` encoder at a fixed quality, and EXIF from the in-house writer. A
 //! committed SHA-256 manifest proves the output is identical on Windows and Linux.
 
-mod blur;
-mod containers;
-mod exif_sets;
-mod exif_writer;
-mod pairs;
-mod scene;
-mod tiff_writer;
-mod truth;
-
 use std::fs;
-use std::io::{self, Cursor, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::Parser;
 use image::RgbImage;
-use image::codecs::jpeg::JpegEncoder;
 use sha2::{Digest, Sha256};
 
-use exif_writer::ExifFields;
-use scene::Rng;
-
-const SCENE_WIDTH: u32 = 1536;
-const SCENE_HEIGHT: u32 = 1024;
-const JPEG_QUALITY: u8 = 95;
+use keepers_fixtures::exif_writer::{self, ExifFields};
+use keepers_fixtures::scene::{self, Rng};
+use keepers_fixtures::{
+    JPEG_QUALITY, SCENE_HEIGHT, SCENE_WIDTH, blur, blur_ladder, containers, dof, encode_jpeg,
+    exif_sets, exposure_sets, motion, pairs,
+};
 
 #[derive(Parser, Debug)]
 #[command(
@@ -91,6 +81,14 @@ fn generate(out: &Path, seed: u64) -> io::Result<()> {
     println!("fixtures: containers ({written} files)");
     let written = pairs::write(&out.join("pairs"), seed)?;
     println!("fixtures: pairs ({written} files)");
+    let written = blur_ladder::write(&out.join(blur_ladder::SET), seed)?;
+    println!("fixtures: {} ({written} files)", blur_ladder::SET);
+    let written = exposure_sets::write(&out.join(exposure_sets::SET), seed)?;
+    println!("fixtures: {} ({written} files)", exposure_sets::SET);
+    let written = motion::write(&out.join(motion::SET), seed)?;
+    println!("fixtures: {} ({written} files)", motion::SET);
+    let written = dof::write(&out.join(dof::SET), seed)?;
+    println!("fixtures: {} ({written} files)", dof::SET);
     Ok(())
 }
 
@@ -138,13 +136,6 @@ fn write_basic(dir: &Path, seed: u64) -> io::Result<usize> {
     }
     fs::write(dir.join("truth.toml"), truth)?;
     Ok(frames.len() + 1)
-}
-
-fn encode_jpeg(img: &RgbImage) -> io::Result<Vec<u8>> {
-    let mut buffer = Cursor::new(Vec::new());
-    let mut encoder = JpegEncoder::new_with_quality(&mut buffer, JPEG_QUALITY);
-    encoder.encode_image(img).map_err(io::Error::other)?;
-    Ok(buffer.into_inner())
 }
 
 /// Every file under `dir`, as a sorted list of `/`-separated paths relative to `dir`.

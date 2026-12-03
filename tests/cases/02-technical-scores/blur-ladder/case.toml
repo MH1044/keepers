@@ -1,0 +1,22 @@
+description = "Acceptance 10: score of gen/blur-ladder on a fresh data folder prints keepers.scores/1 with the reference values for the base scene at sigma 0, 0.5, 1, 2, 4, 8; summary frames 6, scored 6, recomputed 6; no errors"
+fixture = "gen/blur-ladder"
+args = ["score", "{fixture}", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+
+[tolerance]
+# expected.json comes from the transcription of Scope 1 to 5 in
+# crates/keepers-core/tests/support/reference.rs; a code test keeps it equal to that reference
+# within 1e-9. Across machines JPEG decoding may differ by one level in a few pixels, hence 1e-4.
+"/frames/*/sharpness/lap_var" = { rel = 1e-4 }
+"/frames/*/sharpness/tile_max" = { rel = 1e-4 }
+"/frames/*/sharpness/tenengrad" = { rel = 1e-4 }
+"/frames/*/motion/anisotropy" = { rel = 1e-4 }
+"/frames/*/motion/angle_deg" = { rel = 1e-4 }
+"/frames/*/exposure/mean_luma" = { rel = 1e-4 }
+# The two shares are pixel counts: frames here hold a few working-image pixels one level from
+# the thresholds (249, luma 6), so a share that is exactly 0 on one machine may be a few pixels
+# on another. 0.01 points is 70 pixels of a 1024 x 683 working image.
+"/frames/*/exposure/clip_high_pct" = { abs = 0.01 }
+"/frames/*/exposure/crush_low_pct" = { abs = 0.01 }
+"/frames/*/noise/sigma" = { rel = 1e-4 }

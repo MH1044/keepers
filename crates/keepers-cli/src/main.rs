@@ -15,6 +15,7 @@ use serde::Serialize;
 
 mod commands {
     pub mod scan;
+    pub mod score;
 }
 
 const VERSION_SCHEMA: &str = "keepers.version/1";
@@ -44,6 +45,9 @@ struct Cli {
 enum Command {
     /// List every photo in a folder with its EXIF, identity and embedded preview
     Scan(commands::scan::ScanArgs),
+
+    /// Measure sharpness, motion blur, exposure and noise of every photo in a folder
+    Score(commands::score::ScoreArgs),
 
     /// Any command this version does not know.
     #[command(external_subcommand)]
@@ -175,23 +179,23 @@ fn run_with(argv: &[OsString], fixed_clock: Option<&str>, process: &Process<'_>)
         return Outcome::ok(text);
     }
 
+    let ctx = commands::scan::Context {
+        clock,
+        env_var: process.env_var,
+        cancel: process.cancel.clone(),
+        progress_line: process.progress_line,
+    };
+    let finish = |result: Result<(ExitCode, String), (ExitCode, ErrorDocument)>| match result {
+        Ok((exit, stdout)) => Outcome {
+            exit,
+            stdout,
+            stderr: String::new(),
+        },
+        Err((exit, doc)) => Outcome::error(exit, &doc, json),
+    };
     match cli.command {
-        Some(Command::Scan(args)) => {
-            let ctx = commands::scan::Context {
-                clock,
-                env_var: process.env_var,
-                cancel: process.cancel.clone(),
-                progress_line: process.progress_line,
-            };
-            match commands::scan::run(&args, json, &ctx) {
-                Ok((exit, stdout)) => Outcome {
-                    exit,
-                    stdout,
-                    stderr: String::new(),
-                },
-                Err((exit, doc)) => Outcome::error(exit, &doc, json),
-            }
-        }
+        Some(Command::Scan(args)) => finish(commands::scan::run(&args, json, &ctx)),
+        Some(Command::Score(args)) => finish(commands::score::run(&args, json, &ctx)),
         Some(Command::Unknown(args)) => {
             let name = args
                 .first()
@@ -375,6 +379,49 @@ mod tests {
         assert_eq!(out.exit, ExitCode::Usage);
         assert!(out.stdout.contains("\"code\":\"usage\""));
         let out = run(&argv(&["scan", "--json"]), None);
+        assert_eq!(out.exit, ExitCode::Usage);
+    }
+
+    #[test]
+    fn score_is_wired_with_its_flags() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = tmp.path().to_string_lossy().into_owned();
+        let out = run(
+            &argv(&[
+                "score",
+                "no-such-folder",
+                "--json",
+                "--data-dir",
+                &data,
+                "--threads",
+                "3",
+                "--progress",
+                "jsonl",
+            ]),
+            None,
+        );
+        assert_eq!(out.exit, ExitCode::Usage);
+        assert_eq!(
+            out.stdout,
+            "{\"schema\":\"keepers.error/1\",\"code\":\"not_a_folder\",\"message\":\"Not a folder: no-such-folder\"}\n"
+        );
+        let out = run(
+            &argv(&["score", "no-such-folder", "--data-dir", &data]),
+            None,
+        );
+        assert_eq!(out.stderr, "error: Not a folder: no-such-folder\n");
+        for bad in [
+            ["--threads", "-1"],
+            ["--threads", "two"],
+            ["--progress", "xml"],
+        ] {
+            let mut args = vec!["score", ".", "--json", "--data-dir", &data];
+            args.extend(bad);
+            let out = run(&argv(&args), None);
+            assert_eq!(out.exit, ExitCode::Usage, "{bad:?}");
+            assert!(out.stdout.contains("\"code\":\"usage\""), "{bad:?}");
+        }
+        let out = run(&argv(&["score", "--json"]), None);
         assert_eq!(out.exit, ExitCode::Usage);
     }
 }

@@ -1,0 +1,22 @@
+description = "Scope 8 and Behaviour (errors): score of gen/pairs scores every frame, RAW primaries through their chosen preview, and merges the scan's duplicate_file error into the document's errors; exit 0"
+fixture = "gen/pairs"
+args = ["score", "{fixture}", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+
+[tolerance]
+# expected.json comes from the transcription of Scope 1 to 5 in
+# crates/keepers-core/tests/support/reference.rs, applied to each frame's working image.
+"/frames/*/sharpness/lap_var" = { rel = 1e-4 }
+"/frames/*/sharpness/tile_max" = { rel = 1e-4 }
+"/frames/*/sharpness/tenengrad" = { rel = 1e-4 }
+"/frames/*/motion/anisotropy" = { rel = 1e-4 }
+"/frames/*/motion/angle_deg" = { rel = 1e-4 }
+"/frames/*/exposure/mean_luma" = { rel = 1e-4 }
+"/frames/*/noise/sigma" = { rel = 1e-4 }
+# The shares are pixel counts: these working images hold hundreds of pixels at 249 and a few
+# at luma 6, one level from the thresholds, and some shares are as small as 0.002 points, so a
+# relative tolerance would fail on one pixel decoded a level apart. 0.01 points is 70 pixels of
+# a 1024 x 683 working image.
+"/frames/*/exposure/clip_high_pct" = { abs = 0.01 }
+"/frames/*/exposure/crush_low_pct" = { abs = 0.01 }

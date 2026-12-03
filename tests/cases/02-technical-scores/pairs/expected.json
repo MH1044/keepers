@@ -1,0 +1,178 @@
+{
+  "schema": "keepers.scores/1",
+  "shoot_id": "55fd31dbd2a7f09bf42a6259bb329820",
+  "frames": [
+    {
+      "index": 0,
+      "frame_id": "07ce6bed7be7a65bce368b6db5aff49e",
+      "sharpness": {
+        "lap_var": 0.0004982531291002173,
+        "tile_max": 0.0046896491179989706,
+        "tenengrad": 0.018425964210697813
+      },
+      "motion": {
+        "anisotropy": 1.0312115313491947,
+        "angle_deg": 27.38383246120261
+      },
+      "exposure": {
+        "mean_luma": 0.4847612514537495,
+        "clip_high_pct": 3.9181174505856515,
+        "crush_low_pct": 0.0,
+        "flags": []
+      },
+      "noise": {
+        "sigma": 0.31804839253484
+      }
+    },
+    {
+      "index": 1,
+      "frame_id": "076218044ea8acd6ab1ca1744e58402e",
+      "sharpness": {
+        "lap_var": 0.0005294846293805255,
+        "tile_max": 0.0046896491179989706,
+        "tenengrad": 0.019272153484103122
+      },
+      "motion": {
+        "anisotropy": 1.0460638521436307,
+        "angle_deg": 37.42601742264218
+      },
+      "exposure": {
+        "mean_luma": 0.4864531411488482,
+        "clip_high_pct": 3.9181174505856515,
+        "crush_low_pct": 0.0,
+        "flags": []
+      },
+      "noise": {
+        "sigma": 0.3196126746771196
+      }
+    },
+    {
+      "index": 2,
+      "frame_id": "8071001daaf1d7aa4b1581992a966a6d",
+      "sharpness": {
+        "lap_var": 0.0013388815882868855,
+        "tile_max": 0.01443696268229236,
+        "tenengrad": 0.014980825719660022
+      },
+      "motion": {
+        "anisotropy": 1.2805197555596441,
+        "angle_deg": 71.99519402081893
+      },
+      "exposure": {
+        "mean_luma": 0.5198330574263291,
+        "clip_high_pct": 11.476547842401501,
+        "crush_low_pct": 0.0,
+        "flags": [
+          "overexposed"
+        ]
+      },
+      "noise": {
+        "sigma": 0.4156871461701259
+      }
+    },
+    {
+      "index": 3,
+      "frame_id": "4eda931add10a4d48ca1738bb2c25d00",
+      "sharpness": {
+        "lap_var": 0.0010962531676557464,
+        "tile_max": 0.014767735924048661,
+        "tenengrad": 0.013763307597496126
+      },
+      "motion": {
+        "anisotropy": 1.2803437199261187,
+        "angle_deg": 85.63486475064053
+      },
+      "exposure": {
+        "mean_luma": 0.4943288332903642,
+        "clip_high_pct": 6.003071239019033,
+        "crush_low_pct": 0.0018587573206442166,
+        "flags": [
+          "overexposed"
+        ]
+      },
+      "noise": {
+        "sigma": 0.37163165878725946
+      }
+    },
+    {
+      "index": 4,
+      "frame_id": "7741fa328272107456e5283d4a11292d",
+      "sharpness": {
+        "lap_var": 0.00021851080200416303,
+        "tile_max": 0.004124194324440544,
+        "tenengrad": 0.0033855831661880643
+      },
+      "motion": {
+        "anisotropy": 1.3268487747413826,
+        "angle_deg": 15.522415579040555
+      },
+      "exposure": {
+        "mean_luma": 0.5008041632145517,
+        "clip_high_pct": 30.696889671361504,
+        "crush_low_pct": 0.0,
+        "flags": [
+          "overexposed"
+        ]
+      },
+      "noise": {
+        "sigma": 0.3992108187142087
+      }
+    },
+    {
+      "index": 5,
+      "frame_id": "444276cf77ea8d5e79d02bd396da1b78",
+      "sharpness": {
+        "lap_var": 0.001031667867854326,
+        "tile_max": 0.008116445341025902,
+        "tenengrad": 0.014677139780069846
+      },
+      "motion": {
+        "anisotropy": 1.3233349519480226,
+        "angle_deg": 92.92112448316715
+      },
+      "exposure": {
+        "mean_luma": 0.5381631710061017,
+        "clip_high_pct": 0.02963992974238876,
+        "crush_low_pct": 0.0,
+        "flags": []
+      },
+      "noise": {
+        "sigma": 0.401169916409765
+      }
+    },
+    {
+      "index": 6,
+      "frame_id": "0046cfd85574657bc374a441f6e6f805",
+      "sharpness": {
+        "lap_var": 0.00008463615460143991,
+        "tile_max": 0.00011008787313268756,
+        "tenengrad": 0.003255503902438654
+      },
+      "motion": {
+        "anisotropy": 1.0327349215957682,
+        "angle_deg": 40.08645282354868
+      },
+      "exposure": {
+        "mean_luma": 0.45181579674125877,
+        "clip_high_pct": 0.0,
+        "crush_low_pct": 0.0,
+        "flags": []
+      },
+      "noise": {
+        "sigma": 0.445400525946789
+      }
+    }
+  ],
+  "errors": [
+    {
+      "path": "IMG_0002_copy.jpg",
+      "code": "duplicate_file",
+      "message": "IMG_0002_copy.jpg: identical to IMG_0002.jpg; skipped."
+    }
+  ],
+  "summary": {
+    "frames": 7,
+    "scored": 7,
+    "recomputed": 7
+  }
+}

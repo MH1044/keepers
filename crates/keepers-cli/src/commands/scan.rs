@@ -131,7 +131,7 @@ struct ScanDocument<'a> {
 }
 
 /// Progress as JSON Lines.
-struct Jsonl<'a>(&'a (dyn Fn(&str) + Send + Sync));
+pub struct Jsonl<'a>(pub &'a (dyn Fn(&str) + Send + Sync));
 
 impl Progress for Jsonl<'_> {
     fn report(&self, event: &ProgressEvent) {
@@ -142,7 +142,7 @@ impl Progress for Jsonl<'_> {
 }
 
 /// Discards progress.
-struct Quiet;
+pub struct Quiet;
 
 impl Progress for Quiet {
     fn report(&self, _event: &ProgressEvent) {}

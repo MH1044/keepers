@@ -4,12 +4,13 @@ The user guide. It grows one module at a time, and every example in it has been 
 
 ## Where things stand
 
-Keepers is pre-alpha. The build, the tests and the command line exist, and `keepers scan` opens
-a shoot: it lists every photo in a folder with its EXIF, a stable identity and a thumbnail. Nothing
-culls yet. The chapters below are added as the roadmap (`ROADMAP.md`) progresses: technical
-scores (02), faces and eyes (03), bursts and near-duplicates (04), the automatic cull and its
-reasons (05), the review window (06), export to your editor (07), speed and hardware (08), the
-optional second opinion (09), learning your style (10), and installing (11).
+Keepers is pre-alpha. The build, the tests and the command line exist. `keepers scan` opens a
+shoot: it lists every photo in a folder with its EXIF, a stable identity and a thumbnail.
+`keepers score` measures each photo's sharpness, motion blur, exposure and noise. Nothing culls
+yet. The chapters below are added as the roadmap (`ROADMAP.md`) progresses: faces and eyes (03),
+bursts and near-duplicates (04), the automatic cull and its reasons (05), the review window (06),
+export to your editor (07), speed and hardware (08), the optional second opinion (09), learning
+your style (10), and installing (11).
 
 ## The command line today
 
@@ -117,6 +118,87 @@ keepers scan README.md --data-dir keepers-data --json
 
 Ctrl-C stops a scan between two files and exits with 5 (`"code":"cancelled"`); thumbnails are
 written whole or not at all, so nothing half-finished is left behind.
+
+## Measuring each photo: `keepers score`
+
+`keepers score` scans the folder exactly as `keepers scan` does (same data-folder rules, same
+errors, same exit codes), then measures every frame:
+
+```sh
+keepers score tests/fixtures/gen/blur-ladder --data-dir keepers-data
+```
+
+```text
+6 of 6 frames scored, 6 recomputed; 0 errors.
+```
+
+Each frame's embedded preview is decoded once, turned upright and reduced to 1024 pixels on its
+long edge, and four measurements are taken from it. They are numbers, not verdicts: the automatic
+cull (module 05) turns them into decisions with reasons. Compare them between frames of the same
+scene; a bright, busy scene and a dark, plain one do not score alike even when both are sharp.
+
+- **sharpness**: `lap_var` is how much fine detail the whole frame holds (the variance of the
+  Laplacian); `tile_max` is the same measure in the sharpest of 64 tiles (an 8 × 8 grid), so a sharp
+  subject against a soft background still scores high; `tenengrad` is the average edge strength.
+  Higher is sharper for all three.
+- **motion**: `anisotropy` is how one-sided the remaining detail is. A frame blurred by camera
+  shake or a moving subject keeps detail across the blur and loses it along it, so it scores
+  higher than a steady frame of the same scene. `angle_deg` is the direction of that blur: 0 is
+  horizontal, 90 vertical, 45 from bottom left to top right, 135 from top left to bottom right.
+- **exposure**: `mean_luma` is the average brightness, from 0 (black) to 1 (white);
+  `clip_high_pct` is the percentage of pixels with a colour channel at 250 or more (blown
+  highlights); `crush_low_pct` the percentage whose brightness is 5 or less on the 0 to 255 scale
+  (blocked shadows). `flags` says `overexposed` when more than 5% is blown, `underexposed` when
+  more than 20% is blocked or the average is under 0.10, and is empty otherwise.
+- **noise**: `sigma` is the estimated noise, in levels of the 0 to 255 scale. Smooth, clean
+  frames score near 0; high-ISO frames score higher.
+
+Scores are kept in the shoot's cache with the version of the measurement that made them, so
+scoring the same folder again is quick and prints the same numbers with `0 recomputed`. A frame is
+measured again only when it has no score yet, when Keepers changes how a score is computed, or when
+a rescan finds its preview elsewhere (a JPEG added next to a RAW, for example) or its orientation
+changed. Frames are measured in parallel, by default as many at once as the computer has logical
+processors; `--threads N` sets how many, and the numbers are the same whatever the count.
+
+With `--json` the command prints the `keepers.scores/1` document. Its shape, shortened to one
+frame (every number is a full-precision decimal):
+
+```json
+{"schema":"keepers.scores/1","shoot_id":"…",
+ "frames":[{"index":0,"frame_id":"…",
+  "sharpness":{"lap_var":…,"tile_max":…,"tenengrad":…},
+  "motion":{"anisotropy":…,"angle_deg":…},
+  "exposure":{"mean_luma":…,"clip_high_pct":…,"crush_low_pct":…,"flags":[]},
+  "noise":{"sigma":…}}, …],
+ "errors":[],
+ "summary":{"frames":6,"scored":6,"recomputed":6}}
+```
+
+`summary.frames` counts the frames in the shoot, `scored` those with all four scores, and
+`recomputed` those measured in this run. `errors` lists the files the scan skipped (with the
+scan's codes) together with frames that could not be measured, sorted by path. A frame whose
+embedded preview cannot be decoded is listed in this form, with its own file name:
+
+```json
+{"path":"IMG_0042.CR3","code":"preview_decode_failed","message":"IMG_0042.CR3: the embedded preview could not be decoded; not scored."}
+```
+
+and tried again next time; the other frames are scored and the command still exits with 0.
+
+`--progress jsonl` reports the scan's events, then a `score` stage with one event per frame:
+
+```text
+{"event":"stage","stage":"score","total":6}
+{"event":"progress","stage":"score","done":1,"total":6}
+…
+{"event":"progress","stage":"score","done":6,"total":6}
+{"event":"done","stage":"score"}
+```
+
+Ctrl-C stops scoring before the next frame and exits with 5 (`"message":"Scoring was
+cancelled."`); the frames already measured are kept. When Keepers' own data cannot be read or
+written, the command exits with 1 and code `io` ("Scoring could not read or write Keepers' data:
+…").
 
 ## The window today
 

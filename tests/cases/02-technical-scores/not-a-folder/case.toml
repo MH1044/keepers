@@ -1,0 +1,5 @@
+description = "Behaviour (CLI): score scans first exactly as scan does, so a file path gives the scan's not_a_folder document with the path as given, exit 1"
+fixture = "gen/blur-ladder"
+args = ["score", "tests/fixtures/gen/blur-ladder/truth.toml", "--json", "--data-dir", "{tmp}"]
+exit_code = 1
+stdout = "expected.json"

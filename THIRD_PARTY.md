@@ -10,9 +10,10 @@ push; `Cargo.lock` and `app/package-lock.json` list them with their versions.
 |---|---|---|---|
 | clap 4 | command-line parsing for `keepers` and `keepers-fixtures` | MIT OR Apache-2.0 | https://github.com/clap-rs/clap |
 | serde 1 | the documents the CLI and the app exchange | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
-| serde_json 1 | JSON output and golden comparison | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
+| serde_json 1 (`preserve_order` and `float_roundtrip` in the core) | JSON output and golden comparison; score values keep their field order and their exact value through the cache | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
 | image 0.25 (`jpeg` feature only) | JPEG encoding of generated fixtures; decoding embedded previews, orienting and resizing them, and encoding thumbnails | MIT OR Apache-2.0 | https://github.com/image-rs/image |
-| libm 0.2 | the Gaussian taps, the sRGB curve and the exposure factor of the fixture generator, identical on every platform | MIT | https://github.com/rust-lang/compiler-builtins |
+| libm 0.2 | the Gaussian taps, the sRGB curve and the exposure factor of the fixture generator, and the motion scorer's `atan2`, identical on every platform | MIT | https://github.com/rust-lang/compiler-builtins |
+| rayon 1 | scoring frames in parallel on a pool local to each call, results collected in frame order | MIT OR Apache-2.0 | https://github.com/rayon-rs/rayon |
 | sha2 0.10 | the fixture manifest; file, frame and shoot identities | MIT OR Apache-2.0 | https://github.com/RustCrypto/hashes |
 | rusqlite 0.42 (`bundled`) | the per-shoot cache and the shoot index; SQLite itself is compiled in and is public domain | MIT | https://github.com/rusqlite/rusqlite |
 | tracing 0.1 | log events from the core (stages, counts, error codes; never content) | MIT | https://github.com/tokio-rs/tracing |

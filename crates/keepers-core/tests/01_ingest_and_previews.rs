@@ -1812,7 +1812,7 @@ fn acceptance_20_cache_with_another_user_version_is_rebuilt() {
     let dirs = DataDir::under(&data);
     let db = dirs.cache_db_path(&first.shoot_id);
     assert!(db.is_file(), "the cache lives at {}", db.display());
-    assert_eq!(ingest::CACHE_USER_VERSION, 1);
+    assert_eq!(ingest::CACHE_USER_VERSION, 2);
     assert_eq!(user_version(&db), ingest::CACHE_USER_VERSION);
 
     let conn = rusqlite::Connection::open(&db).unwrap();

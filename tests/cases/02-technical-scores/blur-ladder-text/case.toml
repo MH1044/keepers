@@ -1,0 +1,4 @@
+description = "Behaviour (CLI): without --json, score exits 0 (the summary line itself is checked by the CLI unit test of summary_line)"
+fixture = "gen/blur-ladder"
+args = ["score", "{fixture}", "--data-dir", "{tmp}"]
+exit_code = 0

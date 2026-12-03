@@ -1,7 +1,8 @@
 //! Invariant 1 of `docs/ARCHITECTURE.md` §7, originals are read-only: the SHA-256, size and
-//! modification time of every generated fixture are unchanged after `scan`, a rescan, and
-//! reading each frame's preview and working image, and no file appears beside them
-//! (module 01, acceptance test 15). Later modules add their operations here (`docs/TESTING.md` §7).
+//! modification time of every generated fixture are unchanged after `scan`, a rescan, reading
+//! each frame's preview and working image, and `score` (a first and a cached run), and no file
+//! appears beside them (module 01, acceptance test 15; module 02, acceptance test 15). Later
+//! modules add their operations here (`docs/TESTING.md` §7).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -12,10 +13,20 @@ use keepers_core::env::{CancelToken, Env, Timestamp};
 use keepers_core::ingest::{self, ScanError, ScanOptions, ScanResult, ShootCache};
 use keepers_core::paths::DataDir;
 use keepers_core::progress::NoProgress;
+use keepers_core::score::{self, ScoreOptions};
 use sha2::{Digest, Sha256};
 
 /// The generated sets that hold originals.
-const SETS: [&str; 4] = ["basic", "exif", "containers", "pairs"];
+const SETS: [&str; 8] = [
+    "basic",
+    "exif",
+    "containers",
+    "pairs",
+    "blur-ladder",
+    "exposure",
+    "motion",
+    "dof",
+];
 
 fn repository_root() -> PathBuf {
     let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
@@ -100,7 +111,34 @@ fn scan(root: &Path, data: &Path) -> ScanResult {
     }
 }
 
-/// Scans a set twice and reads every frame's preview bytes and working image.
+/// Scores every frame of the shoot with the built-in scorers; every frame must be scored.
+fn score_all(cache: &ShootCache, frames: usize, root: &Path) {
+    let scorers = score::builtin_scorers();
+    let summary = match score::score_shoot(
+        cache,
+        &scorers,
+        &ScoreOptions { threads: 2 },
+        &NoProgress,
+        &CancelToken::new(),
+    ) {
+        Ok(summary) => summary,
+        Err(e) => panic!("{}: score failed: {e}", root.display()),
+    };
+    assert!(
+        summary.errors.is_empty(),
+        "{}: {:?}",
+        root.display(),
+        summary
+            .errors
+            .iter()
+            .map(|e| e.message.as_str())
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(summary.scored as usize, frames, "{}", root.display());
+}
+
+/// Scans a set twice, reads every frame's preview bytes and working image, and scores it twice
+/// (a first run, then a cached one).
 fn exercise(root: &Path, data: &Path) -> usize {
     let first = scan(root, data);
     let again = scan(root, data);
@@ -111,18 +149,21 @@ fn exercise(root: &Path, data: &Path) -> usize {
         assert!(ingest::read_preview_bytes(&cache, &frame.frame_id).is_ok());
         assert!(ingest::working_image(&cache, &frame.frame_id).is_ok());
     }
+    score_all(&cache, first.frames.len(), root);
+    score_all(&cache, first.frames.len(), root);
     drop(cache);
     first.frames.len()
 }
 
-/// Acceptance 15: SHA-256, size and mtime of every fixture file are unchanged after `scan`
-/// (and a rescan, and reading previews and working images), and no file is added or removed.
+/// Acceptance 15 (modules 01 and 02): SHA-256, size and mtime of every fixture file are
+/// unchanged after `scan` (and a rescan, reading previews and working images, and `score`
+/// twice), and no file is added or removed.
 #[test]
 fn acceptance_15_scan_leaves_every_original_untouched() {
     let generated = gen_root();
     let before = snapshot(&generated);
     assert!(
-        before.len() >= 30,
+        before.len() >= 55,
         "the generated sets hold {} files",
         before.len()
     );
@@ -131,7 +172,7 @@ fn acceptance_15_scan_leaves_every_original_untouched() {
     for set in SETS {
         frames += exercise(&generated.join(set), &tmp.path().join(set));
     }
-    assert!(frames >= 20, "{frames} frames scanned");
+    assert!(frames >= 40, "{frames} frames scanned and scored");
     let after = snapshot(&generated);
     assert_eq!(
         before.keys().collect::<Vec<_>>(),

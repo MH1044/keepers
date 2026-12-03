@@ -40,8 +40,8 @@ encoder as ONNX (MIT upstream; the export is chosen at 04). Never InsightFace or
     crates/keepers-core/        the library; nothing here knows about Tauri or the terminal
       src/env.rs                injected Clock and cancellation token
       src/ingest/               scan, identity, tiff.rs, bmff.rs, raf.rs, jpeg.rs, exif.rs, preview.rs, thumbs.rs
-      src/cache/                schema.sql, index.sql, open/rebuild
-      src/score/                sharpness.rs, motion.rs, exposure.rs, noise.rs, working.rs
+      src/cache/                schema.sql, index.sql, scores.rs, open/rebuild
+      src/score/                luma.rs, sharpness.rs, motion.rs, exposure.rs, noise.rs, working.rs, registry.rs
       src/models/               registry.rs, download.rs, session.rs; registry/models.toml (compiled in)
       src/faces/                yunet.rs, landmarks.rs, eyes.rs
       src/group/                dhash.rs, clip.rs, components.rs, scenes.rs
@@ -51,7 +51,7 @@ encoder as ONNX (MIT upstream; the export is chosen at 04). Never InsightFace or
       src/pipeline/, src/gates/ bounded parallel analyse, gates and agreement (08); src/style/ (10); src/update.rs (11)
       tests/                    hygiene.rs, originals_untouched.rs, source_rules.rs, NN_slug.rs per module
     crates/keepers-cli/         binary `keepers`; tests/golden.rs is the golden harness
-    crates/keepers-fixtures/    binary `keepers-fixtures`: seeded fixture generator
+    crates/keepers-fixtures/    binary `keepers-fixtures`: seeded fixture generator; its library builds scenes for code tests
     crates/keepers-publik/      module 09: src/publik.rs (reference, copied), provider.rs, client.rs,
                                 gemini.rs, prepare.rs, second_opinion.rs, cache.rs, status.rs;
                                 publik-app-token.txt beside its Cargo.toml (read by include_str!)
@@ -114,7 +114,7 @@ new `shoot_id` = first 16 bytes hex of SHA-256 over `"keepers-shoot-v1\n"` and t
 joined by `\n`. Renaming the folder or adding a card keeps the id. Frame **index** = position in the
 sort by (`capture_ms`, nulls last; primary relative path, bytewise).
 
-**cache.sqlite** (`PRAGMA user_version = 1`; any mismatch deletes and rebuilds the cache):
+**cache.sqlite** (`PRAGMA user_version = 2` from module 02; any mismatch deletes and rebuilds the cache):
 
 ```sql
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);   -- shoot_id, root, app_version

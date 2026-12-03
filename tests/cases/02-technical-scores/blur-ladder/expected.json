@@ -1,0 +1,144 @@
+{
+  "schema": "keepers.scores/1",
+  "shoot_id": "7502ecf038c9937ffad9c13eed73eb0d",
+  "frames": [
+    {
+      "index": 0,
+      "frame_id": "bb1ddf829a310b2411064a012e18bd9b",
+      "sharpness": {
+        "lap_var": 0.00037922085072881773,
+        "tile_max": 0.003919883516325842,
+        "tenengrad": 0.013183892647106229
+      },
+      "motion": {
+        "anisotropy": 1.0819060213721234,
+        "angle_deg": 102.15241370300319
+      },
+      "exposure": {
+        "mean_luma": 0.4989153548265758,
+        "clip_high_pct": 0.0,
+        "crush_low_pct": 0.0,
+        "flags": []
+      },
+      "noise": {
+        "sigma": 0.3554924208903014
+      }
+    },
+    {
+      "index": 1,
+      "frame_id": "d6e1bcceb8f367d413081e792b21dacd",
+      "sharpness": {
+        "lap_var": 0.0002769726952965421,
+        "tile_max": 0.002601126484340554,
+        "tenengrad": 0.012475750225198713
+      },
+      "motion": {
+        "anisotropy": 1.0841861834581796,
+        "angle_deg": 101.50126256138144
+      },
+      "exposure": {
+        "mean_luma": 0.49891697528168144,
+        "clip_high_pct": 0.0,
+        "crush_low_pct": 0.0,
+        "flags": []
+      },
+      "noise": {
+        "sigma": 0.3438503440869578
+      }
+    },
+    {
+      "index": 2,
+      "frame_id": "68abba015621f7ba0d3f5f8f54c5d00b",
+      "sharpness": {
+        "lap_var": 0.00013685532336065237,
+        "tile_max": 0.00095057511680294,
+        "tenengrad": 0.010572266067184064
+      },
+      "motion": {
+        "anisotropy": 1.084620814227136,
+        "angle_deg": 100.67727309046947
+      },
+      "exposure": {
+        "mean_luma": 0.498920053585688,
+        "clip_high_pct": 0.0,
+        "crush_low_pct": 0.0,
+        "flags": []
+      },
+      "noise": {
+        "sigma": 0.3240182958525845
+      }
+    },
+    {
+      "index": 3,
+      "frame_id": "fcbb3b463dad22a3929d9c852a4bb128",
+      "sharpness": {
+        "lap_var": 0.0000674390675419799,
+        "tile_max": 0.00022554830333444733,
+        "tenengrad": 0.007371451915400056
+      },
+      "motion": {
+        "anisotropy": 1.083030655417447,
+        "angle_deg": 99.97691906080637
+      },
+      "exposure": {
+        "mean_luma": 0.4989228515341295,
+        "clip_high_pct": 0.0,
+        "crush_low_pct": 0.0,
+        "flags": []
+      },
+      "noise": {
+        "sigma": 0.3185703201337319
+      }
+    },
+    {
+      "index": 4,
+      "frame_id": "796646dd487a97e3ed4e0d3793dfd1cf",
+      "sharpness": {
+        "lap_var": 0.00004595035799282309,
+        "tile_max": 0.00006328671687766344,
+        "tenengrad": 0.004043956198292597
+      },
+      "motion": {
+        "anisotropy": 1.0837388309343772,
+        "angle_deg": 100.21048475601587
+      },
+      "exposure": {
+        "mean_luma": 0.49893194626836007,
+        "clip_high_pct": 0.0,
+        "crush_low_pct": 0.0,
+        "flags": []
+      },
+      "noise": {
+        "sigma": 0.31724164073160754
+      }
+    },
+    {
+      "index": 5,
+      "frame_id": "8330ac6722f48b768e56f7ed902bd9a9",
+      "sharpness": {
+        "lap_var": 0.00004167490336508378,
+        "tile_max": 0.00004856371576210823,
+        "tenengrad": 0.002012878644683152
+      },
+      "motion": {
+        "anisotropy": 1.0673999169373884,
+        "angle_deg": 100.61850594399858
+      },
+      "exposure": {
+        "mean_luma": 0.49893197991119687,
+        "clip_high_pct": 0.0,
+        "crush_low_pct": 0.0,
+        "flags": []
+      },
+      "noise": {
+        "sigma": 0.3149792541643581
+      }
+    }
+  ],
+  "errors": [],
+  "summary": {
+    "frames": 6,
+    "scored": 6,
+    "recomputed": 6
+  }
+}

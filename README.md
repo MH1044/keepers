@@ -5,9 +5,10 @@ groups bursts and near-duplicates, marks the best frame of each, explains every 
 writes ratings that Lightroom Classic, Capture One and darktable read. Your original files are
 never written.
 
-**Status: pre-alpha.** The repository, build, tests and continuous integration exist, and
+**Status: pre-alpha.** The repository, build, tests and continuous integration exist;
 `keepers scan` lists every photo in a folder with its EXIF, a stable identity and a thumbnail
-taken from the preview embedded in the file (modules 00 and 01 of 12). Nothing culls yet.
+taken from the preview embedded in the file, and `keepers score` measures the sharpness, motion
+blur, exposure and noise of each one (modules 00 to 02 of 12). Nothing culls yet.
 `docs/ROADMAP.md` lists what comes next and in which order.
 
 ## What it replaces
@@ -62,7 +63,15 @@ cargo run -q -p keepers-cli -- scan tests/fixtures/gen/basic --data-dir target/k
 ```
 
 prints `3 frames in new shoot 4c2a2d8e6d55f081851e466879afbc0e; 0 files skipped.`; add `--json`
-for the full `keepers.scan/1` document. `docs/HANDBOOK.md` explains the options and the output.
+for the full `keepers.scan/1` document. To score a folder (it is scanned first):
+
+```sh
+cargo run -q -p keepers-cli -- score tests/fixtures/gen/blur-ladder --data-dir target/keepers-data
+```
+
+prints `6 of 6 frames scored, 6 recomputed; 0 errors.`; the scores are cached, so a second run
+says `0 recomputed`. Add `--json` for the `keepers.scores/1` document. `docs/HANDBOOK.md` explains
+the options and the output.
 
 The desktop window (a title and the version, for now):
 

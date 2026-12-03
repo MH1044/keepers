@@ -392,7 +392,8 @@ impl From<Orientation> for u8 {
 pub struct ScanOptions {
     /// Where the journal, the index and the caches live.
     pub data_dir: DataDir,
-    /// Worker threads (0: one per core). This version scans on one thread; honoured from 02.
+    /// Worker threads (0: one per core). The scan runs on one thread; scoring takes its own
+    /// `ScoreOptions::threads` (module 02).
     pub threads: usize,
 }
 

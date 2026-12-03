@@ -1,5 +1,5 @@
 -- cache/shoots/<shoot>/cache.sqlite (docs/ARCHITECTURE.md §4). Derived: a user_version mismatch
--- deletes and rebuilds it. Later modules add their tables (scores, faces, ...).
+-- deletes and rebuilds it. Later modules add their tables (faces, hashes, ...).
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE files (file_id TEXT PRIMARY KEY, frame_id TEXT NOT NULL, rel_path TEXT NOT NULL UNIQUE,
   format TEXT NOT NULL CHECK (format IN ('jpeg','cr2','cr3','nef','arw','raf','orf','rw2','dng')),
@@ -17,3 +17,8 @@ CREATE INDEX frames_time ON frames(capture_ms);
 -- size_bytes, mtime_ns and file_id let a rescan skip a skipped file that has not changed.
 CREATE TABLE file_errors (rel_path TEXT PRIMARY KEY, code TEXT NOT NULL, message TEXT NOT NULL,
   size_bytes INTEGER, mtime_ns INTEGER, file_id TEXT);
+-- Module 02. Foreign keys are not enforced (no PRAGMA foreign_keys): the scan's store deletes the
+-- score rows of removed frames, and of frames whose preview or orientation changed, itself.
+CREATE TABLE scores (frame_id TEXT NOT NULL REFERENCES frames ON DELETE CASCADE,
+  scorer TEXT NOT NULL, version INTEGER NOT NULL, value TEXT NOT NULL,  -- JSON per scorer
+  PRIMARY KEY (frame_id, scorer));
