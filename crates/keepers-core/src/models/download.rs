@@ -502,6 +502,45 @@ pub fn download(
     Ok(target)
 }
 
+/// Downloads every row named in `ids` that is not verified, in registry order (an id the
+/// registry does not have is skipped; callers check ids first). An installed file is hashed
+/// first, so a file put there by hand is recorded rather than fetched again; a damaged one is
+/// replaced. `before_fetch` is called with each row just before its bytes are asked for, so its
+/// size can be shown first. Stops at the first failure.
+pub fn download_ids(
+    registry: &Registry,
+    dir: &Path,
+    ids: &[&str],
+    http: &dyn HttpGet,
+    progress: &dyn Progress,
+    cancel: &CancelToken,
+    before_fetch: &dyn Fn(&ModelEntry),
+) -> Result<(), ModelError> {
+    let state = status(registry, dir);
+    for entry in registry
+        .models
+        .iter()
+        .filter(|e| ids.contains(&e.id.as_str()))
+    {
+        let Some(now) = state.iter().find(|s| s.id == entry.id) else {
+            continue;
+        };
+        if now.verified {
+            continue;
+        }
+        if now.installed {
+            match verify(entry, dir) {
+                Ok(()) => continue,
+                Err(ModelError::Damaged { .. }) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        before_fetch(entry);
+        download(entry, dir, http, progress, cancel)?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -893,6 +932,61 @@ mod tests {
         assert!(!is_verified(&entry, dir.path()));
         fs::write(&path, b"not json").unwrap();
         assert!(!is_verified(&entry, dir.path()));
+    }
+
+    #[test]
+    fn downloading_by_ids_fetches_the_named_rows_not_verified_in_registry_order() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = bytes(3000);
+        let named = |id: &str| ModelEntry {
+            id: id.into(),
+            ..entry_for(&file)
+        };
+        let registry = Registry {
+            models: vec![named("a"), named("b"), named("c")],
+            runtimes: Vec::new(),
+        };
+        // "a" was put there by hand: it is hashed and recorded, not fetched.
+        fs::create_dir_all(dir.path().join("a")).unwrap();
+        fs::write(model_path(dir.path(), &registry.models[0]), &file).unwrap();
+        let fake = Fake::new(&file, &[Answer::Serve { cut: None }]);
+        let fetched = Mutex::new(Vec::new());
+        download_ids(
+            &registry,
+            dir.path(),
+            &["b", "a", "unknown"],
+            &fake,
+            &crate::progress::NoProgress,
+            &CancelToken::new(),
+            &|e| fetched.lock().unwrap().push(e.id.clone()),
+        )
+        .unwrap();
+        assert_eq!(fetched.into_inner().unwrap(), ["b"]);
+        assert_eq!(fake.offsets(), [0]);
+        let now = status(&registry, dir.path());
+        assert!(now[0].verified && now[1].verified);
+        assert!(!now[2].installed, "a row that was not named is left alone");
+        // Everything named is verified now: nothing is fetched.
+        download_ids(
+            &registry,
+            dir.path(),
+            &["a", "b"],
+            &Fake::new(&file, &[Answer::Offline]),
+            &crate::progress::NoProgress,
+            &CancelToken::new(),
+            &|_| panic!("nothing to fetch"),
+        )
+        .unwrap();
+        let offline = download_ids(
+            &registry,
+            dir.path(),
+            &["c"],
+            &Fake::new(&file, &[Answer::Offline]),
+            &crate::progress::NoProgress,
+            &CancelToken::new(),
+            &|_| {},
+        );
+        assert!(matches!(offline, Err(ModelError::Offline)));
     }
 
     #[test]

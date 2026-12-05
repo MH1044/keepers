@@ -12,9 +12,11 @@ blur, exposure and noise of each one, `keepers faces` finds the faces in each an
 eyes are closed, with models downloaded on request by `keepers models`, `keepers group`
 gathers bursts and near-duplicates into groups and cuts the shoot into scenes, and `keepers
 analyse` runs all of that and culls: every frame becomes a pick, a reject or unflagged, with a
-reason, and `keepers decide`, `undo` and `redo` record your own decisions, which always win
-(modules 00 to 05 of 12). There is no review window yet. `docs/ROADMAP.md` lists what comes next
-and in which order.
+reason, and `keepers decide`, `undo` and `redo` record your own decisions, which always win.
+The desktop window reviews a shoot from the keyboard: a grid that folds bursts into their best
+frame, a loupe with face boxes and eye states, compare 2 to 4 up, filters, and a cull panel that
+steers the automatic cull (modules 00 to 06 of 12). `docs/ROADMAP.md` lists what comes next and
+in which order.
 
 ## What it replaces
 
@@ -123,14 +125,19 @@ prints `1 frame changed.`; `keepers undo` and `keepers redo` step through them. 
 an append-only journal in the data folder, so deleting the cache loses nothing.
 `docs/HANDBOOK.md` explains the options and the output.
 
-The desktop window (a title and the version, for now):
+The desktop window:
 
 ```sh
 npm --prefix app run build
-cargo run -p keepers-app
+cargo run -p keepers-app --features tauri/custom-protocol
 ```
 
-For development with live reload of the window: `npm --prefix app run tauri dev`.
+opens on Home: **Open folder…**, drop a folder on the window, or pick a recent shoot. The grid
+fills when the scan has found every frame and the analysis runs in the background, its progress
+in the status bar; then P, X and U pick, reject and unflag, 0 to 5 rate, 6 to 9 label, Space opens
+the loupe, C compares and ? lists every key. `docs/HANDBOOK.md` ("The review window") has the
+screens, the keys, the filters and the cull panel. For development with live reload of the
+window: `npm --prefix app run tauri dev`.
 
 ## Layout
 

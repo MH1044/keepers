@@ -190,6 +190,52 @@ pub(crate) fn record(
     Ok(())
 }
 
+/// One row of `shoots`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct IndexedShoot {
+    pub shoot_id: ShootId,
+    pub display_name: String,
+    pub root_path: Option<String>,
+    pub last_opened: String,
+    pub frame_count: u32,
+}
+
+/// Every shoot, most recently opened first (ties by shoot id).
+pub(crate) fn recent(data: &DataDir) -> Result<Vec<IndexedShoot>, CacheError> {
+    let conn = open(data)?;
+    let mut stmt = conn.prepare(
+        "SELECT shoot_id, display_name, root_path, last_opened, frame_count FROM shoots
+         ORDER BY last_opened DESC, shoot_id",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(IndexedShoot {
+            shoot_id: ShootId(r.get(0)?),
+            display_name: r.get(1)?,
+            root_path: r.get(2)?,
+            last_opened: r.get(3)?,
+            frame_count: r.get::<_, i64>(4)?.clamp(0, i64::from(u32::MAX)) as u32,
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+/// Deletes a shoot's rows (its `shoots` row and its frames). Returns whether it was there.
+pub(crate) fn forget(data: &DataDir, shoot: &ShootId) -> Result<bool, CacheError> {
+    let mut conn = open(data)?;
+    let tx = conn.transaction()?;
+    let removed = tx.execute("DELETE FROM shoots WHERE shoot_id = ?1", params![shoot.0])?;
+    tx.execute(
+        "DELETE FROM shoot_frames WHERE shoot_id = ?1",
+        params![shoot.0],
+    )?;
+    tx.commit()?;
+    Ok(removed > 0)
+}
+
 /// Deletes the index, as a user clearing derived state would (tests only).
 #[cfg(test)]
 pub(crate) fn delete_for_tests(data: &DataDir) {

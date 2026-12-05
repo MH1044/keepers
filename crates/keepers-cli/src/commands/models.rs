@@ -11,7 +11,7 @@ use keepers_core::error::{ErrorDocument, ExitCode};
 use keepers_core::models::{self, Group, HttpGet, ModelError, ModelsDocument, Registry, UreqHttp};
 use keepers_core::progress::Progress;
 
-use super::scan::{Context, Jsonl, Platform, ProgressFormat, Quiet, resolve_data_dir};
+use super::scan::{Context, Jsonl, Platform, ProgressFormat, Quiet};
 
 #[derive(Args, Debug)]
 pub struct ModelsArgs {
@@ -68,10 +68,6 @@ impl From<GroupArg> for Group {
     }
 }
 
-fn non_empty(value: Option<OsString>) -> Option<PathBuf> {
-    value.filter(|v| !v.is_empty()).map(PathBuf::from)
-}
-
 /// The models folder: `KEEPERS_MODELS_DIR` when set, else `<data>/models` (`--data-dir`, then
 /// `KEEPERS_DATA_DIR`, then the platform's data folder).
 pub fn resolve_models_dir(
@@ -79,10 +75,7 @@ pub fn resolve_models_dir(
     env_var: &dyn Fn(&str) -> Option<OsString>,
     platform: Platform,
 ) -> Result<PathBuf, ErrorDocument> {
-    if let Some(dir) = non_empty(env_var("KEEPERS_MODELS_DIR")) {
-        return Ok(dir);
-    }
-    Ok(resolve_data_dir(data_dir, env_var, platform)?.models_dir())
+    keepers_core::paths::resolve_models_dir(data_dir, env_var, platform)
 }
 
 /// The error document and exit code of a failed download or verification: 3, or 5 when
@@ -152,25 +145,14 @@ pub fn download_group(
     cancel: &CancelToken,
     stderr_line: &dyn Fn(&str),
 ) -> Result<(), ModelError> {
-    let state = models::status(registry, dir);
-    for entry in registry.group(group) {
-        let Some(now) = state.iter().find(|s| s.id == entry.id) else {
-            continue;
-        };
-        if now.verified {
-            continue;
-        }
-        if now.installed {
-            match models::verify(entry, dir) {
-                Ok(()) => continue,
-                Err(ModelError::Damaged { .. }) => {}
-                Err(e) => return Err(e),
-            }
-        }
-        stderr_line(&downloading_line(&entry.id, entry.size_bytes));
-        models::download(entry, dir, http, progress, cancel)?;
-    }
-    Ok(())
+    let ids: Vec<&str> = registry
+        .group(group)
+        .iter()
+        .map(|e| e.id.as_str())
+        .collect();
+    models::download_ids(registry, dir, &ids, http, progress, cancel, &|entry| {
+        stderr_line(&downloading_line(&entry.id, entry.size_bytes))
+    })
 }
 
 /// Hashes every installed model; each mismatch is one line on stderr. Returns whether all

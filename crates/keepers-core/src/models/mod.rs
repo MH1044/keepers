@@ -15,10 +15,12 @@ use std::io;
 use serde::Serialize;
 
 pub use download::{
-    HttpError, HttpGet, HttpResponse, ModelStatus, UreqHttp, download, status, verify,
+    HttpError, HttpGet, HttpResponse, ModelStatus, UreqHttp, download, download_ids, status, verify,
 };
 pub use registry::{Group, ModelEntry, ModelInput, Registry, RegistryError, RuntimeEntry, Task};
-pub use session::{FacesAvailability, Models, SimilarityAvailability, runtime_library_name};
+pub use session::{
+    FacesAvailability, Models, SimilarityAvailability, runtime_candidates, runtime_library_name,
+};
 
 pub(crate) use session::{FaceSessions, SessionPool, embedding_model_key};
 

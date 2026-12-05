@@ -11,6 +11,7 @@ use std::fmt;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 pub use event::{AcceptItem, EventBody, JOURNAL_VERSION, Label, Line, app_name};
 pub use replay::{FrameDecision, Replay, Source, effective};
@@ -64,11 +65,32 @@ impl From<io::Error> for JournalError {
     }
 }
 
+/// Serialises every write to any journal in this process: a decision taken in the app and a scan
+/// recording new frames can run on different threads, and each line must take the next free
+/// `seq` of the file as it is when the line is written.
+static WRITES: Mutex<()> = Mutex::new(());
+
+fn writes() -> MutexGuard<'static, ()> {
+    WRITES.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The journal file's length; 0 when it does not exist.
+fn file_len(path: &Path) -> io::Result<u64> {
+    match fs::metadata(path) {
+        Ok(meta) => Ok(meta.len()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(0),
+        Err(e) => Err(e),
+    }
+}
+
 /// One shoot's journal: its path and its replayed state, kept current after every append.
 #[derive(Clone, Debug)]
 pub struct Journal {
     path: PathBuf,
     replay: Replay,
+    /// The file's length when it was last read or written; another length means another
+    /// writer appended since, and the file is read again before the next write.
+    len: u64,
 }
 
 impl Journal {
@@ -82,7 +104,17 @@ impl Journal {
         Ok(Journal {
             path: path.to_path_buf(),
             replay: Replay::parse(&String::from_utf8_lossy(&bytes)),
+            len: bytes.len() as u64,
         })
+    }
+
+    /// Reads the file again when another writer appended to it since this journal last read or
+    /// wrote it, so the next line follows that writer's lines. Called with the write lock held.
+    fn refresh(&mut self) -> Result<(), JournalError> {
+        if file_len(&self.path)? != self.len {
+            *self = Journal::open(&self.path)?;
+        }
+        Ok(())
     }
 
     /// The journal file.
@@ -98,12 +130,23 @@ impl Journal {
     /// Appends one event at `next_seq` with the clock's time, syncs it to disk and replays it.
     /// Returns its `seq`.
     pub fn append(&mut self, ev: EventBody, clock: &dyn Clock) -> Result<u64, JournalError> {
+        let _guard = writes();
+        self.refresh()?;
         self.write(ev, None, clock.now_utc().to_string())
+    }
+
+    /// Reads the file again from disk, keeping nothing of the replayed state: what a front end
+    /// does before it takes over a journal another part of the program may have written to.
+    pub fn reload(&mut self) -> Result<(), JournalError> {
+        *self = Journal::open(&self.path)?;
+        Ok(())
     }
 
     /// Undoes the latest decision event not undone: appends `{"type":"undo","target":<seq>}`.
     /// Returns the frames of the undone event.
     pub fn undo(&mut self, clock: &dyn Clock) -> Result<Vec<FrameId>, JournalError> {
+        let _guard = writes();
+        self.refresh()?;
         if self.replay.read_only {
             return Err(JournalError::NewerFormat);
         }
@@ -123,6 +166,8 @@ impl Journal {
     /// Redoes the most recently undone event: appends a copy of it with its own `seq` and `ts`
     /// and `"redo":<seq of the original>` last. Returns the frames of the redone event.
     pub fn redo(&mut self, clock: &dyn Clock) -> Result<Vec<FrameId>, JournalError> {
+        let _guard = writes();
+        self.refresh()?;
         if self.replay.read_only {
             return Err(JournalError::NewerFormat);
         }
@@ -137,7 +182,8 @@ impl Journal {
     }
 
     /// Writes one line. Refused on a read-only journal, and for an event replay would not
-    /// accept as written (it would make the journal read-only for every later run).
+    /// accept as written (it would make the journal read-only for every later run). Called with
+    /// the write lock held.
     fn write(
         &mut self,
         body: EventBody,
@@ -162,6 +208,8 @@ impl Journal {
             redo,
         };
         append::append(&self.path, &line)?;
+        // A length that cannot be read forces a fresh read before the next write.
+        self.len = file_len(&self.path).unwrap_or(u64::MAX);
         self.replay.apply(seq, line.body, line.redo);
         self.replay.rebuild();
         Ok(seq)
@@ -274,6 +322,7 @@ pub(crate) fn record_scan(
     added: &[FrameId],
     ts: &str,
 ) -> io::Result<()> {
+    let _guard = writes();
     let mut journal = Journal::open(&data.journal_path(shoot)).map_err(into_io)?;
     if journal.replay.read_only {
         tracing::warn!("the journal is read-only; the scan records nothing in it");
@@ -457,6 +506,50 @@ mod tests {
             Err(JournalError::Io(_))
         ));
         assert_eq!(fs::metadata(&path).unwrap().len(), len);
+    }
+
+    #[test]
+    fn a_second_writer_never_reuses_a_seq() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = DataDir::under(dir.path());
+        let shoot = ShootId("7".repeat(32));
+        let frames = ids(&["a", "b"]);
+        record_scan(&data, &shoot, &frames, &[], "2026-01-01T00:00:00.000Z").unwrap();
+        let path = data.journal_path(&shoot);
+        let c = clock("2026-01-02T00:00:00.000Z");
+        let mut first = Journal::open(&path).unwrap();
+        let mut second = Journal::open(&path).unwrap();
+        let stars = |value| EventBody::Stars {
+            frames: vec![frames[0].clone()],
+            value,
+        };
+        assert_eq!(first.append(stars(1), &c).unwrap(), 1);
+        // The second journal read the file before that line; it reads it again first.
+        assert_eq!(second.append(stars(2), &c).unwrap(), 2);
+        // A scan recording a new frame appends behind both.
+        record_scan(
+            &data,
+            &shoot,
+            &ids(&["a", "b", "c"]),
+            &ids(&["c"]),
+            "2026-01-03T00:00:00.000Z",
+        )
+        .unwrap();
+        assert_eq!(first.undo(&c).unwrap(), std::slice::from_ref(&frames[0]));
+        assert_eq!(effective(first.replay(), &frames[0], Flag::None).stars, 1);
+        let text = fs::read_to_string(&path).unwrap();
+        let seqs: Vec<u64> = text
+            .lines()
+            .map(|l| {
+                serde_json::from_str::<serde_json::Value>(l).unwrap()["seq"]
+                    .as_u64()
+                    .unwrap()
+            })
+            .collect();
+        assert_eq!(seqs, [0, 1, 2, 3, 4]);
+        // Reloading gives what the file says.
+        second.reload().unwrap();
+        assert_eq!(second.replay(), first.replay());
     }
 
     #[test]

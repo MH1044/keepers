@@ -33,6 +33,25 @@ pub fn runtime_library_name() -> &'static str {
     }
 }
 
+/// Where the ONNX Runtime library is looked for, in order: `ORT_DYLIB_PATH` (read through
+/// `env_var`), the models folder's `onnxruntime/`, and next to the executable.
+pub fn runtime_candidates(
+    env_var: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+    models_dir: &Path,
+    exe_dir: Option<&Path>,
+) -> Vec<PathBuf> {
+    let name = runtime_library_name();
+    let mut out = Vec::new();
+    if let Some(path) = env_var("ORT_DYLIB_PATH").filter(|v| !v.is_empty()) {
+        out.push(PathBuf::from(path));
+    }
+    out.push(models_dir.join("onnxruntime").join(name));
+    if let Some(dir) = exe_dir {
+        out.push(dir.join(name));
+    }
+    out
+}
+
 /// Whether the face and eye checks can run, checked in this order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FacesAvailability {

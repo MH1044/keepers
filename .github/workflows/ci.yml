@@ -137,3 +137,51 @@ jobs:
           cargo test -p keepers-cli --test 04_groups_and_duplicates_cli
           cargo test -p keepers-cli --bin keepers commands::group
           GOLDEN_FILTER=04-groups-and-duplicates cargo test -p keepers-cli --test golden
+
+  e2e-smoke:
+    name: e2e-smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Tauri's Linux prerequisites as in `verify`, plus WebKitWebDriver (what tauri-driver drives
+      # on Linux) and a virtual display for the window.
+      - name: Tauri prerequisites, WebKitWebDriver and xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev webkit2gtk-driver xvfb
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Rust toolchain (from rust-toolchain.toml)
+        run: |
+          rustup toolchain install
+          rustup show active-toolchain
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install tauri-driver
+        run: cargo install tauri-driver --locked
+
+      - name: Install front-end dependencies
+        run: npm ci --prefix app
+
+      - name: Generate fixtures
+        run: cargo run -q -p keepers-fixtures -- --out tests/fixtures/gen --seed 1 --check tests/fixtures/gen.sha256
+
+      - name: Build the window
+        run: npm --prefix app run build
+
+      # `custom-protocol` embeds the built window from app/dist; without it a debug binary loads
+      # the development server's address instead. A debug build still honours KEEPERS_E2E_OPEN.
+      - name: Build the app (debug, built window embedded)
+        run: cargo build -p keepers-app --features tauri/custom-protocol
+
+      - name: Launch smoke test
+        env:
+          KEEPERS_APP: ${{ github.workspace }}/target/debug/keepers-app
+        run: xvfb-run -a node app/e2e/smoke.test.mjs

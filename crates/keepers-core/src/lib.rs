@@ -17,6 +17,8 @@ pub mod paths;
 pub mod progress;
 pub mod rank;
 pub mod score;
+pub mod settings;
+pub mod view;
 
 /// The crate version, which the CLI and the app report as the product version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

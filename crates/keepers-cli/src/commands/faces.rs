@@ -12,7 +12,9 @@ use keepers_core::env::{Env, FsReader};
 use keepers_core::error::{ErrorDocument, ExitCode};
 use keepers_core::faces::{self, FacesError, FacesOptions, FacesSummary};
 use keepers_core::ingest::{self, ScanOptions, ShootCache};
-use keepers_core::models::{FacesAvailability, Models, runtime_library_name};
+#[cfg(test)]
+use keepers_core::models::runtime_library_name;
+use keepers_core::models::{FacesAvailability, Models};
 use keepers_core::progress::Progress;
 
 use super::models::resolve_models_dir;
@@ -45,16 +47,7 @@ pub fn runtime_candidates(
     models_dir: &Path,
     exe_dir: Option<&Path>,
 ) -> Vec<PathBuf> {
-    let name = runtime_library_name();
-    let mut out = Vec::new();
-    if let Some(path) = env_var("ORT_DYLIB_PATH").filter(|v| !v.is_empty()) {
-        out.push(PathBuf::from(path));
-    }
-    out.push(models_dir.join("onnxruntime").join(name));
-    if let Some(dir) = exe_dir {
-        out.push(dir.join(name));
-    }
-    out
+    keepers_core::models::runtime_candidates(env_var, models_dir, exe_dir)
 }
 
 /// The document printed when Ctrl-C cancelled the face checks (a cancelled scan prints the

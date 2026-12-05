@@ -1,9 +1,90 @@
 //! Where Keepers keeps its state (`docs/ARCHITECTURE.md` §4). This module only computes paths;
 //! it never touches the file system.
 
-use std::path::PathBuf;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 
+use crate::error::ErrorDocument;
 use crate::ingest::{FrameId, ShootId};
+
+/// The operating system family, which decides the default data folders.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Platform {
+    Windows,
+    MacOs,
+    OtherUnix,
+}
+
+impl Platform {
+    /// The family this build runs on.
+    pub fn current() -> Platform {
+        if cfg!(windows) {
+            Platform::Windows
+        } else if cfg!(target_os = "macos") {
+            Platform::MacOs
+        } else {
+            Platform::OtherUnix
+        }
+    }
+}
+
+fn non_empty(value: Option<OsString>) -> Option<PathBuf> {
+    value.filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
+/// The data and cache roots: `flag` (`--data-dir`), then `KEEPERS_DATA_DIR`, then the platform
+/// default of `docs/ARCHITECTURE.md` §4 (data in the local data folder, cache in the cache
+/// folder). `env_var` reads an environment variable, so tests and the app pass their own.
+pub fn resolve_data_dir(
+    flag: Option<&Path>,
+    env_var: &dyn Fn(&str) -> Option<OsString>,
+    platform: Platform,
+) -> Result<DataDir, ErrorDocument> {
+    if let Some(dir) = flag.filter(|d| !d.as_os_str().is_empty()) {
+        return Ok(DataDir::under(dir));
+    }
+    if let Some(dir) = non_empty(env_var("KEEPERS_DATA_DIR")) {
+        return Ok(DataDir::under(dir));
+    }
+    let home = || non_empty(env_var("HOME"));
+    let xdg = |name: &str| non_empty(env_var(name)).filter(|p| p.is_absolute());
+    let roots = match platform {
+        Platform::Windows => non_empty(env_var("LOCALAPPDATA")).map(|base| (base.clone(), base)),
+        Platform::MacOs => home().map(|h| {
+            let library = h.join("Library");
+            (library.join("Application Support"), library.join("Caches"))
+        }),
+        Platform::OtherUnix => {
+            let data =
+                xdg("XDG_DATA_HOME").or_else(|| home().map(|h| h.join(".local").join("share")));
+            let cache = xdg("XDG_CACHE_HOME").or_else(|| home().map(|h| h.join(".cache")));
+            data.zip(cache)
+        }
+    };
+    match roots {
+        Some((data, cache)) => Ok(DataDir {
+            data: data.join("keepers"),
+            cache: cache.join("keepers"),
+        }),
+        None => Err(ErrorDocument::new(
+            "no_data_dir",
+            "Could not find a folder for Keepers' data. Pass --data-dir or set KEEPERS_DATA_DIR.",
+        )),
+    }
+}
+
+/// The models folder: `KEEPERS_MODELS_DIR` when set, else `<data>/models` with the data folder
+/// of [`resolve_data_dir`].
+pub fn resolve_models_dir(
+    data_dir: Option<&Path>,
+    env_var: &dyn Fn(&str) -> Option<OsString>,
+    platform: Platform,
+) -> Result<PathBuf, ErrorDocument> {
+    if let Some(dir) = non_empty(env_var("KEEPERS_MODELS_DIR")) {
+        return Ok(dir);
+    }
+    Ok(resolve_data_dir(data_dir, env_var, platform)?.models_dir())
+}
 
 /// The two roots of Keepers' state: `data` (precious and derived state) and `cache` (derived
 /// state that can always be deleted).

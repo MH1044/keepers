@@ -516,6 +516,21 @@ pub(crate) fn store(
     Ok(())
 }
 
+/// Forgets a shoot's derived state: its cache folder (thumbnails included), then its index rows.
+/// The journal is never touched, so opening the folder again brings every decision back. Returns
+/// false, deleting nothing, when the index does not know the shoot; a folder that cannot be
+/// deleted leaves the index rows, so forgetting can be tried again.
+pub(crate) fn forget_shoot(data: &DataDir, shoot: &ShootId) -> Result<bool, CacheError> {
+    if !index::contains(data, shoot)? {
+        return Ok(false);
+    }
+    match fs::remove_dir_all(data.shoot_dir(shoot)) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e.into()),
+        _ => {}
+    }
+    index::forget(data, shoot)
+}
+
 /// The tables holding values computed from a frame's working image, kept across rescans while
 /// the frame's preview and orientation are unchanged.
 const PER_FRAME_TABLES: [&str; 4] = ["scores", "faces", "hashes", "embeddings"];
@@ -555,6 +570,60 @@ mod tests {
             )
             .unwrap();
         assert_eq!(tables, 12);
+    }
+
+    #[test]
+    fn forgetting_a_shoot_deletes_its_cache_and_rows_but_never_the_journal() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = DataDir::under(dir.path());
+        let shoot = ShootId("d".repeat(32));
+        let other = ShootId("e".repeat(32));
+        let frames = [FrameId("1".repeat(32)), FrameId("2".repeat(32))];
+        crate::journal::record_scan(&data, &shoot, &frames, &[], "2026-01-01T00:00:00.000Z")
+            .unwrap();
+        let journal = fs::read(data.journal_path(&shoot)).unwrap();
+        index::record(
+            &data,
+            &shoot,
+            "a",
+            "root-a",
+            "2026-01-01T00:00:00.000Z",
+            &frames,
+        )
+        .unwrap();
+        index::record(
+            &data,
+            &other,
+            "b",
+            "root-b",
+            "2026-01-02T00:00:00.000Z",
+            &[],
+        )
+        .unwrap();
+        ShootCache::open(&data, &shoot, &Env::system()).unwrap();
+        fs::create_dir_all(data.thumbs_dir(&shoot)).unwrap();
+        fs::write(data.thumb_path(&shoot, &frames[0]), b"jpeg").unwrap();
+
+        let listed = index::recent(&data).unwrap();
+        assert_eq!(
+            listed
+                .iter()
+                .map(|s| s.shoot_id.clone())
+                .collect::<Vec<_>>(),
+            [other.clone(), shoot.clone()],
+            "most recently opened first"
+        );
+        assert_eq!(listed[1].display_name, "a");
+        assert_eq!(listed[1].root_path.as_deref(), Some("root-a"));
+        assert_eq!(listed[1].frame_count, 2);
+
+        assert!(forget_shoot(&data, &shoot).unwrap());
+        assert!(!data.shoot_dir(&shoot).exists());
+        assert_eq!(fs::read(data.journal_path(&shoot)).unwrap(), journal);
+        assert_eq!(index::recent(&data).unwrap().len(), 1);
+        assert!(index::shoot_frames(&data, &shoot).unwrap().is_empty());
+        assert!(!forget_shoot(&data, &shoot).unwrap());
+        assert!(!forget_shoot(&data, &ShootId("f".repeat(32))).unwrap());
     }
 
     #[test]

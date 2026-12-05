@@ -13,7 +13,7 @@ Golden files are the specification, not a cache.
 | Property tests | inside the module test files, `proptest` with a fixed seed per case | `cargo test` |
 | Always-on invariants | `crates/keepers-core/tests/{hygiene,originals_untouched,source_rules}.rs` | `cargo test` |
 | UI logic | `app/src/**/<name>.test.ts` (Vitest) | `npm --prefix app test` |
-| Launch smoke | `app/e2e/smoke.test.mjs` (tauri-driver + WebdriverIO), Ubuntu only | CI job `e2e-smoke` |
+| Launch smoke | `app/e2e/smoke.test.mjs` (tauri-driver over W3C WebDriver), Ubuntu only | CI job `e2e-smoke` |
 | Quality gates | `keepers gates`, `scripts/gates.sh` | before a release; when touching scoring, faces, grouping or ranking |
 
 A module's tests are `tests/cases/NN-slug/`, the code test files its spec names, and fixture

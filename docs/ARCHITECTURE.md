@@ -24,7 +24,7 @@ that decides anything lives in the core. This file is capped at five pages; modu
 | JSON Schema | `jsonschema` | MIT (09) | validates every AI answer |
 | Publik transport | system `curl`, as the reference module does | curl licence (09) | keep `publik.rs` close to the reference |
 | Logging | `tracing`, `tracing-subscriber`, `tracing-appender` | MIT (00) | |
-| Tests | `proptest`; `tiny_http` as a localhost fake server; Vitest; `tauri-driver` + WebdriverIO | MIT / Apache-2.0 (00, 03, 06) | |
+| Tests | `proptest`; `tiny_http` as a localhost fake server; Vitest; `tauri-driver` driven over the W3C WebDriver protocol with Node's `fetch` | MIT / Apache-2.0 (00, 03, 06) | |
 | Fixture maths | `libm` | MIT OR Apache-2.0 (00) | bit-identical fixtures on Windows and Linux |
 | Licence gate | `cargo-deny`; `license-checker-rseidelsohn` | MIT OR Apache-2.0; BSD-3-Clause (00) | |
 
@@ -49,6 +49,8 @@ pinned at 04). Never InsightFace or any `-NC` weights.
       src/rank/                 settings.rs, composite.rs, cull.rs, reasons.rs
       src/journal/              event.rs, append.rs, replay.rs
       src/export/               plan.rs, xmp_write.rs, xmp_merge.rs, targets.rs, copy.rs, undo.rs
+      src/view/                 an open shoot for the window: pages, filters, details, images (06)
+      src/settings.rs           settings.json, read and written (06)
       src/pipeline/, src/gates/ bounded parallel analyse, gates and agreement (08); src/style/ (10); src/update.rs (11)
       tests/                    hygiene.rs, originals_untouched.rs, source_rules.rs, NN_slug.rs per module
     crates/keepers-cli/         binary `keepers`; tests/golden.rs is the golden harness
@@ -58,8 +60,9 @@ pinned at 04). Never InsightFace or any `-NC` weights.
                                 publik-app-token.txt beside its Cargo.toml (read by include_str!)
     app/                        React UI: src/api.ts (the only file that calls invoke), src/state/*.ts
                                 (pure logic, Vitest), src/views/*.tsx, src/theme.css
-    app/src-tauri/              Tauri host: commands.rs (marshalling only), protocol.rs, tauri.conf.json,
-                                capabilities/default.json, commands_ai.rs (module 09)
+    app/src-tauri/              Tauri host: lib.rs, commands.rs (marshalling only), protocol.rs, state.rs
+                                (open shoots, jobs, events), tauri.conf.json, capabilities/default.json,
+                                commands_ai.rs (module 09)
     prompts/                    second-opinion.v1.md, second-opinion.v1.schema.json, local-vision-probe.v1.md
     tests/cases/NN-slug/<case>/ golden cases: case.toml, expected.json, expected/ (files)
     tests/fixtures/             gen.sha256 (committed), gen/ (regenerated, ignored), cc0/, raw-samples.toml
@@ -275,20 +278,22 @@ shape golden tests compare most:
  "group":"g0001","best":1,"better_by":"focus"}]},"decision":{"flag":"reject","stars":0,"label":null,"source":"auto"}}
 ```
 
-**Tauri commands** (errors are `{code, message}`; every argument is validated in the core):
+**Tauri commands** (errors are `{code, message}`; every argument is validated in the core; exact
+result shapes and messages are in `docs/modules/06-culling-ui.md`):
 
 | Command | Arguments | Result | Errors |
 |---|---|---|---|
-| `app_info` | | `{version, models: ModelStatus[], accelerators}` | |
-| `shoot_open` | `{path}` | `{shoot_id, name, frame_count, matched: "new"\|"existing", job_id}` | `not_a_folder`, `no_supported_files`, `io` |
-| `shoot_recent` / `shoot_forget` | / `{shoot_id}` | `RecentShoot[]` / `()` (cache only) | `not_found` |
-| `analysis_start` / `job_cancel` | `{shoot_id, stages?}` / `{job_id}` | `{job_id}` / `()` | `shoot_not_open`, `not_found` |
-| `frames_page` | `{shoot_id, offset, limit ≤ 500, filter, collapse_groups}` | `{total, rows: FrameRow[]}` | `invalid_argument` |
+| `app_info` | | `{version, models: ModelStatus[], accelerators, open_on_start}` | |
+| `shoot_open` | `{path}` | `{shoot_id, name, frame_count, matched: "new"\|"existing", job_id}` (the analysis job, or null) | `not_a_folder`, `no_supported_files`, `io`, `journal_write_failed` |
+| `shoot_recent` / `shoot_forget` | / `{shoot_id}` | `RecentShoot[]` / `()` (cache and index only; the journal stays) | `not_found` |
+| `shoot_status` | `{shoot_id}` | `ShootStatus` (analysed, faces and similarity state, errors, summary, settings) | `shoot_not_open` |
+| `analysis_start` / `job_cancel` | `{shoot_id}` / `{job_id}` | `{job_id}` / `()` | `shoot_not_open`, `job_running`, `not_found` |
+| `frames_page` | `{shoot_id, offset, limit ≤ 500, filter, collapse_groups, expand}` | `{total, frames, picks, rejects, rows: FrameRow[]}` | `invalid_argument` |
 | `frame_detail` / `group_detail` | `{shoot_id, index}` / `{shoot_id, group_id}` | `FrameDetail` / `GroupDetail` | `not_found` |
-| `decision_set` | `{shoot_id, frames, change: {flag}\|{stars}\|{label}\|{reset:true}\|{accept_auto:true}}` | `FrameDecision[]` | `invalid_argument`, `journal_write_failed`, `read_only_shoot` |
-| `decision_undo` / `decision_redo` | `{shoot_id}` | `FrameDecision[]` | `nothing_to_undo`, `nothing_to_redo` |
-| `cull_get` / `cull_set` | `{shoot_id}` / `{shoot_id, settings}` | `CullSettings` / `CullSummary` | `invalid_argument` |
-| `models_status` / `models_download` | / `{ids}` | `ModelStatus[]` / `{job_id}` | `offline`, `checksum_mismatch` |
+| `decision_set` | `{shoot_id, frames, change: {flag}\|{stars}\|{label}\|{reset:true}\|{accept_auto:true}}` | `ChangedFrame[]` `{index, frame_id, decision}` | `invalid_argument`, `not_ready`, `journal_write_failed`, `read_only_shoot` |
+| `decision_undo` / `decision_redo` | `{shoot_id}` | `ChangedFrame[]` | `nothing_to_undo`, `nothing_to_redo` |
+| `cull_get` / `cull_set` | `{shoot_id}` / `{shoot_id, settings}` | `CullSettings` / `{settings, summary: CullSummary, changed}` | `not_ready`, `invalid_argument` |
+| `models_status` / `models_download` | / `{ids}` | `ModelStatus[]` / `{job_id}` (failures such as `offline` and `checksum_mismatch` end the job) | `invalid_argument`, `job_running` |
 | `export_plan` / `export_run` / `export_undo` | `{shoot_id, options}` / `{plan_id}` / `{export_id}` | `ExportPlan` / `{job_id}` / `ExportReport` | `destination_inside_source`, `plan_stale`, `undo_conflict` |
 | `settings_get` / `settings_set` | / `{settings}` | `Settings` | `invalid_argument` |
 | `ai_status` | | `AiStatus` | |
@@ -312,8 +317,9 @@ week_used_micros, week_budget_micros, week_resets_at}, own: {configured, base_ur
 {reachable, base_url, model, multi_image}}` (unknown values are `null`; `link_url` is `claim_url`,
 `add_credit_url` or, after a 402, `top_up_url`).
 
-Events: `keepers://progress` `{job_id, stage, done, total}`, `keepers://job-done` `{job_id, ok, error?,
-result?}`. Images reach the webview through the `keepers` URI scheme only: `thumb/<shoot>/<frame>`,
+Events: `keepers://progress` `{job_id, stage, done, total}`, `keepers://job-done` `{job_id, ok,
+error}` (`error` null when ok; the window then asks for what it needs; export (07) and the second
+opinion (09) add their own fields to it). Images reach the webview through the `keepers` URI scheme only: `thumb/<shoot>/<frame>`,
 `preview/<shoot>/<frame>` (largest embedded preview; orientation in a response header), and
 `face/<shoot>/<frame>/<n>` (512 px crop).
 

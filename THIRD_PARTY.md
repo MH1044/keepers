@@ -26,20 +26,23 @@ push; `Cargo.lock` and `app/package-lock.json` list them with their versions.
 | ctrlc 3 | Ctrl-C cancels a running `keepers` command cleanly | MIT OR Apache-2.0 | https://github.com/Detegr/rust-ctrlc |
 | tauri 2 | the desktop host | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
 | tauri-build 2 | build script of the desktop host | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| tauri-plugin-dialog 2 | the native folder picker behind "Open folder…" | Apache-2.0 OR MIT | https://github.com/tauri-apps/plugins-workspace |
 
 Test-only crates:
 
 | Crate | Used for | Licence | Source |
 |---|---|---|---|
 | regex 1 | the source-hygiene test and the golden harness's `[match]` rules | MIT OR Apache-2.0 | https://github.com/rust-lang/regex |
-| toml 1 | reading `case.toml` and `deny.toml` in the CLI's tests | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
-| tempfile 3 | a fresh data directory per golden case and per core test | MIT OR Apache-2.0 | https://github.com/Stebalien/tempfile |
+| toml 1 | reading `case.toml` and `deny.toml` in the CLI's tests; reading `truth.toml` in the desktop host's tests | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
+| tempfile 3 | a fresh data directory per golden case, per core test and per desktop host test | MIT OR Apache-2.0 | https://github.com/Stebalien/tempfile |
 | tiny_http 0.12 | a localhost fake server for the model download tests | MIT OR Apache-2.0 | https://github.com/tiny-http/tiny-http |
 | proptest 1 | property tests: random and mutated bytes fed to every container parser | MIT OR Apache-2.0 | https://github.com/proptest-rs/proptest |
 | ignore 0.4 | the hygiene test's walk when git is unavailable | Unlicense OR MIT | https://github.com/BurntSushi/ripgrep |
 
 Tools (not linked into any binary): cargo-deny (MIT OR Apache-2.0,
-https://github.com/EmbarkStudios/cargo-deny), rustfmt and clippy (part of the Rust toolchain).
+https://github.com/EmbarkStudios/cargo-deny), rustfmt and clippy (part of the Rust toolchain), and,
+in the launch smoke job only, tauri-driver (Apache-2.0 OR MIT, https://github.com/tauri-apps/tauri)
+with the distribution's WebKitWebDriver.
 
 ## npm packages
 
@@ -50,6 +53,8 @@ Shipped in the window:
 | react 19 | the window | MIT | https://github.com/facebook/react |
 | react-dom 19 | the window | MIT | https://github.com/facebook/react |
 | @tauri-apps/api 2 | calling the host's commands | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| @tanstack/react-virtual 3 | the virtualised grid: thousands of cells without thousands of DOM nodes | MIT | https://github.com/TanStack/virtual |
+| @tauri-apps/plugin-dialog 2 | the window's side of the native folder picker | Apache-2.0 OR MIT | https://github.com/tauri-apps/plugins-workspace |
 
 Development only (never distributed):
 

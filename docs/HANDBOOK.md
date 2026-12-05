@@ -11,9 +11,11 @@ finds the faces in each photo and says whose eyes are closed, with the models `k
 downloads on request. `keepers group` gathers bursts and near-duplicates into groups and cuts the
 shoot into scenes. `keepers analyse` runs all of that and culls: every frame becomes a pick, a
 reject or unflagged, each with its reasons, and `keepers decide`, `undo` and `redo` record your
-own decisions, which always win. The chapters below are added as the roadmap (`ROADMAP.md`)
-progresses: the review window (06), export to your editor (07), speed and hardware (08), the
-optional second opinion (09), learning your style (10), and installing (11).
+own decisions, which always win. The desktop window does all of that from the keyboard: open a
+folder, watch the analysis, steer the cull, check faces in the loupe, compare near-identical
+frames, and flag, rate and label them. The chapters below are added as the roadmap
+(`ROADMAP.md`) progresses: export to your editor (07), speed and hardware (08), the optional
+second opinion (09), learning your style (10), and installing (11).
 
 ## The command line today
 
@@ -627,7 +629,151 @@ be deleted and is rebuilt: analysing the folder again gives the same document, y
 included. Before deciding, each of these commands runs the same cached pipeline as `keepers cull`
 with the shoot's recorded settings, so `--accept-auto` accepts the flags you would see now.
 
-## The window today
+## The review window
 
-The desktop app opens a window titled "Keepers" showing "Keepers 0.1.0". Opening a folder comes
-in the window with the review window (module 06).
+The window is where you cull: everything the command line does, from the keyboard, without
+touching your original files. From a copy of the source, build it and start it with:
+
+```sh
+npm --prefix app run build
+cargo run -p keepers-app --features tauri/custom-protocol
+```
+
+(`tauri/custom-protocol` puts the built window inside the program; without it the program looks
+for the development server of `npm --prefix app run tauri dev`. Installers come with module 11.)
+The window keeps its data in the same data folder as the
+command line (`KEEPERS_DATA_DIR` or the platform's data folder), so a shoot analysed in a
+terminal opens with its cache, its settings and your decisions, and the other way round.
+
+### Opening a folder
+
+The first screen, Home, says "Open a folder of photos to start. Keepers never changes your
+original files." Open a shoot in any of three ways:
+
+- **Open folder…** (or Ctrl+O, Cmd+O on macOS) shows your system's folder picker.
+- Drop a folder anywhere on the window; the "Drop a folder here" box shows where.
+- Click one of the **Recent shoots**: each shows its name, number of frames and when you last
+  opened it. A shoot whose folder has been moved, renamed or unplugged says "folder not found";
+  open the folder where it is now with **Open folder…** and Keepers recognises the shoot by its
+  photos and brings back your decisions. **Forget** takes a shoot off the list and deletes what
+  Keepers keeps for it in its cache (thumbnails, scores, faces, groups); its decision journal stays,
+  so opening the folder again brings your decisions back.
+
+The grid fills as soon as the scan has found every frame, and the analysis starts by itself: the
+status bar reads "{frames} frames · {picks} picks · {rejects} rejects · analysing {stage} {done}
+of {total}" with **Cancel** (the stages are scan, score, faces and group). Until it finishes every
+frame is unflagged; then the automatic cull appears, each frame with its reasons. For the generated
+`wedding-mini` set (40 frames, no models installed) the finished cull reads "40 frames · 12 picks ·
+12 rejects", the counts that set was built to give. A path that is not a folder, or a folder without photos,
+opens nothing and shows the message the scan gives (for example "Not a folder: …"). **Home** in
+the toolbar goes back to the list.
+
+### Models
+
+Face and eye checks need the face models, and grouping by content the larger similarity model;
+none is downloaded unless you ask. The **Models** screen (shown on Home the first time, and in
+**Settings** > Models) has one row per group, "Face and eye checks" and "Similarity grouping",
+each with its size, its licence and "Installed" or "Not installed", a **Download** button, and
+**Skip for now**. While a download runs a bar shows the megabytes done ("1.2 MB of 4.1 MB") with
+**Cancel**; a failed or cancelled download shows its message and **Try again**, which continues
+where it stopped. Without a connection it says "Models need a connection to download. Keepers
+works without them: faces will not be checked."
+
+While the face models are missing the grid shows a banner: "Face and eye checks are off: the face
+models are not installed." with **Download** and their size. The download then shows in the
+status bar ("downloading 1.2 MB of 4.1 MB", with **Cancel**), and when it finishes the shoot is
+analysed again so its faces are checked. Everything else works without the models.
+
+### The grid
+
+Every frame of the shoot, as thumbnails, in the order they were taken. Each shows a chip "pick"
+or "reject" when it is flagged (none when it is unflagged), its stars, its colour label and its
+first reason ("motion blur", "a sharper frame of this burst was kept", …). A group of bursts and
+near-duplicates is folded into one frame, its best, with a badge "×5" counting its frames; G
+unfolds it in place and G again folds it. Click a frame to make it the current one, double-click
+to open it in the loupe. Grey cells fill in as their thumbnails arrive.
+
+The filter bar narrows the grid; the filters combine, so a frame shows only when it matches all of
+them:
+
+- **Flag**: picks, rejects or unflagged. **Stars**: at least 1 to 5. **Label**: one colour.
+- **Reason**: frames with that automatic reason, for example "eyes closed" or "out of focus".
+- **In a group**, **Has faces** (faces were checked and at least one found), **Eyes closed** (at
+  least one face with both eyes closed).
+
+The status bar counts the frames that match. When none do the grid says "No frames match these
+filters." with **Clear filters**. When some files could not be read, the status bar says "3 files
+could not be read"; click it for the list with each file's reason. Esc closes the list.
+
+### The loupe
+
+Space opens the current frame large; Space or Esc goes back to the grid. Its thumbnail shows at
+once, then the largest preview embedded in the file, turned upright. Z switches between the whole
+frame and 100%; Shift+Z zooms to 100% on the first face and steps through the faces, one per
+press. Each face found has a box with its eye state (eyes open, eyes closed, eyes uncertain, too
+small to judge), in its own colour. Beside the picture: the file, the EXIF line ("1/250 s · f/2.8
+· ISO 800 · 85 mm", leaving out what the camera did not record), camera and lens, the decision
+(yours or automatic), **Pick**, **Reject** and **Unflag**, and every reason for the automatic
+decision. When the embedded preview cannot be decoded the loupe says "The preview of this frame
+could not be read." and keeps the thumbnail.
+
+### Compare
+
+C opens compare: with two to four frames selected in the grid (Shift and the arrows), those frames;
+otherwise, on a frame of a group, the group's top four, its best frame first. With more than four
+selected it says "Compare shows up to 4 frames." The active pane is outlined; ← and → (or ↑
+and ↓) move it, and P, X, U, 0 to 5 and 6 to 9 act on its frame. Z zooms every pane at once,
+and at 100% scrolling one pane pans the others to the same place. Each pane shows its decision,
+its score (the composite, two decimals) and its reasons. Esc or Space goes back to the grid.
+
+### Keys
+
+| Key | Action |
+|---|---|
+| ← → ↑ ↓ | move (grid); previous / next frame (loupe); the active pane (compare) |
+| Shift+arrows | extend the selection (grid) |
+| Space | grid ↔ loupe |
+| P / X / U | pick / reject / unflag |
+| 0–5 | stars |
+| 6 / 7 / 8 / 9 | red / yellow / green / blue label; the same key again clears it |
+| Z, Shift+Z | fit ↔ 100%; the next face at 100% (loupe) |
+| C | compare the selection or the group |
+| G | unfold or fold the group |
+| Ctrl+Z / Ctrl+Shift+Z | undo / redo (Cmd on macOS) |
+| Ctrl+O | open a folder |
+| Esc | close the shortcut list; back to the grid; clear the selection |
+| ? | the shortcut list |
+
+In the grid P, X, U, the digits and the labels act on the selection when there is one, else on the
+current frame. With **Advance after flag** on (the default) P, X and U then move to the next frame,
+in the grid when nothing is selected and in the loupe; in compare the active pane stays. Keys typed
+into a filter, a setting or another field belong to that field. Ctrl+E is kept for the export
+dialog (module 07).
+
+Every decision is written to the shoot's journal before the window shows it, the same journal
+`keepers decide` writes. If it cannot be written the frame keeps its previous decision and the
+window says why: "Your decision could not be saved: …". Undo and redo step through the journal as
+`keepers undo` and `keepers redo` do.
+
+### The cull panel
+
+Beside the grid, the controls that steer the automatic cull, the same settings as `keepers cull`:
+
+- **Keep about** 5% to 80%, in steps of 5 (`--keep`), **Per scene** or **Whole shoot** (`--per`).
+- **Focus**: Lenient, Normal or Strict (`--focus`).
+- **Reject closed eyes** (`--reject-closed-eyes`) and **One per burst** (`--one-per-group`).
+- **Grouping**: Loose, Normal or Strict (`--strictness`), how alike frames must be to share a group.
+
+Each change runs the cull again from the cached analysis ("Updating the cull…") and says how many
+decisions changed ("12 decisions changed"); the grid and the counts follow. Your own decisions
+never change. The settings are remembered for the shoot, as `keepers cull` remembers them. Until
+the first analysis has finished the controls are off: "Available when analysis finishes."
+
+### Settings
+
+**Settings** in the toolbar has two tabs. General: **Threads** (how many frames are analysed at
+once, 0 to 64; 0 = automatic), **Advance after flag**, and **Check for updates** (kept for when
+updates arrive with module 11; Keepers makes no request now). Models: the Models screen above.
+They are kept in `settings.json` in the data folder, together with the `cull_defaults` a new shoot
+starts from; a value out of range is refused with its reason ("threads must be between 0 and 64").
+Esc or **Close** closes them.

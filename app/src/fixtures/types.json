@@ -1,0 +1,356 @@
+{
+  "ApiError": {
+    "code": "not_found",
+    "message": "no frame 40 in this shoot"
+  },
+  "AppInfo": {
+    "version": "0.1.0",
+    "models": [
+      {
+        "id": "yunet-2026may",
+        "task": "face_detection",
+        "group": "faces",
+        "size_bytes": 229738,
+        "installed": false,
+        "verified": false,
+        "licence": "MIT"
+      }
+    ],
+    "accelerators": ["cpu"],
+    "open_on_start": null
+  },
+  "ModelStatus": {
+    "id": "yunet-2026may",
+    "task": "face_detection",
+    "group": "faces",
+    "size_bytes": 229738,
+    "installed": false,
+    "verified": false,
+    "licence": "MIT"
+  },
+  "ShootOpened": {
+    "shoot_id": "3c683b7c0132b44ff2632054fa90f5c0",
+    "name": "wedding-mini",
+    "frame_count": 40,
+    "matched": "new",
+    "job_id": "job-1"
+  },
+  "RecentShoot": {
+    "shoot_id": "3c683b7c0132b44ff2632054fa90f5c0",
+    "name": "wedding-mini",
+    "root_path": "photos/wedding-mini",
+    "frame_count": 40,
+    "last_opened": "2026-06-20T18:00:00.000Z",
+    "folder_found": true
+  },
+  "ShootStatus": {
+    "shoot_id": "3c683b7c0132b44ff2632054fa90f5c0",
+    "name": "wedding-mini",
+    "root_path": "photos/wedding-mini",
+    "frame_count": 40,
+    "analysed": true,
+    "job_id": null,
+    "faces": "models_missing",
+    "similarity": "model_missing",
+    "grouping": "hash_only",
+    "read_only": false,
+    "errors": [
+      {
+        "path": "ceremony/IMG_0099.JPG",
+        "code": "preview_decode_failed",
+        "message": "the preview of this frame could not be decoded"
+      }
+    ],
+    "summary": {
+      "frames": 40,
+      "pick": 12,
+      "reject": 12,
+      "none": 16,
+      "user_decisions": 0
+    },
+    "settings": {
+      "version": 1,
+      "mode": "keep_percent",
+      "keep_percent": 30,
+      "min_composite": 0.6,
+      "per": "scene",
+      "one_per_group": true,
+      "reject_closed_eyes": true,
+      "focus": "normal",
+      "reject_exposure": false,
+      "strictness": "normal",
+      "burst_gap_s": 2.0,
+      "style": false
+    }
+  },
+  "FileProblem": {
+    "path": "ceremony/IMG_0099.JPG",
+    "code": "preview_decode_failed",
+    "message": "the preview of this frame could not be decoded"
+  },
+  "CullSummary": {
+    "frames": 40,
+    "pick": 12,
+    "reject": 12,
+    "none": 16,
+    "user_decisions": 0
+  },
+  "FramesPage": {
+    "total": 32,
+    "frames": 40,
+    "picks": 12,
+    "rejects": 12,
+    "rows": [
+      {
+        "index": 2,
+        "frame_id": "676bd2ca3e6ce012611a71b54a37f86e",
+        "path": "ceremony/IMG_0003.JPG",
+        "decision": {
+          "flag": "pick",
+          "stars": 0,
+          "label": null,
+          "source": "auto"
+        },
+        "auto_flag": "pick",
+        "reason": {
+          "code": "best_in_group",
+          "text": "best of a burst of 3"
+        },
+        "group": "g0001",
+        "group_size": 3,
+        "best": true,
+        "faces": 2,
+        "eyes_closed": 0,
+        "thumb": true
+      }
+    ]
+  },
+  "FrameRow": {
+    "index": 2,
+    "frame_id": "676bd2ca3e6ce012611a71b54a37f86e",
+    "path": "ceremony/IMG_0003.JPG",
+    "decision": {
+      "flag": "pick",
+      "stars": 0,
+      "label": null,
+      "source": "auto"
+    },
+    "auto_flag": "pick",
+    "reason": {
+      "code": "best_in_group",
+      "text": "best of a burst of 3"
+    },
+    "group": "g0001",
+    "group_size": 3,
+    "best": true,
+    "faces": 2,
+    "eyes_closed": 0,
+    "thumb": true
+  },
+  "FrameDecision": {
+    "flag": "reject",
+    "stars": 3,
+    "label": "green",
+    "source": "user"
+  },
+  "Reason": {
+    "code": "top_percent",
+    "text": "in the top 30% of this scene"
+  },
+  "FrameDetail": {
+    "index": 2,
+    "frame_id": "676bd2ca3e6ce012611a71b54a37f86e",
+    "path": "ceremony/IMG_0003.JPG",
+    "exif": {
+      "make": "Keepers Fixtures",
+      "model": "Generator 1",
+      "lens": "85mm F1.8",
+      "capture_time": "2026-06-20T14:00:10.000",
+      "focal_mm": 85.0,
+      "shutter_s": 0.004,
+      "aperture": 2.8,
+      "iso": 800
+    },
+    "orientation": 1,
+    "preview_width": 1536,
+    "preview_height": 1024,
+    "decision": {
+      "flag": "pick",
+      "stars": 0,
+      "label": null,
+      "source": "auto"
+    },
+    "auto": {
+      "flag": "pick",
+      "reasons": [
+        {
+          "code": "best_in_group",
+          "text": "best of a burst of 3"
+        },
+        {
+          "code": "top_percent",
+          "text": "in the top 30% of this scene"
+        }
+      ]
+    },
+    "components": {
+      "focus": 0.91,
+      "exposure": 1.0,
+      "eyes": 1.0,
+      "face_focus": 0.84
+    },
+    "composite": 0.93,
+    "group": "g0001",
+    "scene": "s001",
+    "faces": [
+      {
+        "n": 0,
+        "x": 0.41,
+        "y": 0.22,
+        "w": 0.12,
+        "h": 0.16,
+        "eyes": "open",
+        "sharpness": 0.84
+      }
+    ]
+  },
+  "Exif": {
+    "make": "Keepers Fixtures",
+    "model": "Generator 1",
+    "lens": "85mm F1.8",
+    "capture_time": "2026-06-20T14:00:10.000",
+    "focal_mm": 85.0,
+    "shutter_s": 0.004,
+    "aperture": 2.8,
+    "iso": 800
+  },
+  "Components": {
+    "focus": 0.91,
+    "exposure": 1.0,
+    "eyes": 1.0,
+    "face_focus": 0.84
+  },
+  "FaceBox": {
+    "n": 0,
+    "x": 0.41,
+    "y": 0.22,
+    "w": 0.12,
+    "h": 0.16,
+    "eyes": "open",
+    "sharpness": 0.84
+  },
+  "GroupDetail": {
+    "group_id": "g0001",
+    "members": [2, 3, 4],
+    "best": 2,
+    "rows": [
+      {
+        "index": 2,
+        "frame_id": "676bd2ca3e6ce012611a71b54a37f86e",
+        "path": "ceremony/IMG_0003.JPG",
+        "decision": {
+          "flag": "pick",
+          "stars": 0,
+          "label": null,
+          "source": "auto"
+        },
+        "auto_flag": "pick",
+        "reason": {
+          "code": "best_in_group",
+          "text": "best of a burst of 3"
+        },
+        "group": "g0001",
+        "group_size": null,
+        "best": true,
+        "faces": 2,
+        "eyes_closed": 0,
+        "thumb": true
+      }
+    ]
+  },
+  "ChangedFrame": {
+    "index": 5,
+    "frame_id": "cd6d4a0e42be3622c346cda97020853e",
+    "decision": {
+      "flag": "pick",
+      "stars": 0,
+      "label": null,
+      "source": "user"
+    }
+  },
+  "CullSettings": {
+    "version": 1,
+    "mode": "keep_percent",
+    "keep_percent": 30,
+    "min_composite": 0.6,
+    "per": "scene",
+    "one_per_group": true,
+    "reject_closed_eyes": true,
+    "focus": "normal",
+    "reject_exposure": false,
+    "strictness": "normal",
+    "burst_gap_s": 2.0,
+    "style": false
+  },
+  "CullUpdate": {
+    "settings": {
+      "version": 1,
+      "mode": "keep_percent",
+      "keep_percent": 10,
+      "min_composite": 0.6,
+      "per": "scene",
+      "one_per_group": true,
+      "reject_closed_eyes": true,
+      "focus": "normal",
+      "reject_exposure": false,
+      "strictness": "normal",
+      "burst_gap_s": 2.0,
+      "style": false
+    },
+    "summary": {
+      "frames": 40,
+      "pick": 3,
+      "reject": 12,
+      "none": 25,
+      "user_decisions": 0
+    },
+    "changed": 9
+  },
+  "Settings": {
+    "version": 1,
+    "threads": 0,
+    "advance_after_flag": true,
+    "update_check": true,
+    "cull_defaults": {
+      "version": 1,
+      "mode": "keep_percent",
+      "keep_percent": 30,
+      "min_composite": 0.6,
+      "per": "scene",
+      "one_per_group": true,
+      "reject_closed_eyes": true,
+      "focus": "normal",
+      "reject_exposure": false,
+      "strictness": "normal",
+      "burst_gap_s": 2.0,
+      "style": false
+    }
+  },
+  "JobStarted": {
+    "job_id": "job-1"
+  },
+  "ProgressEvent": {
+    "job_id": "job-1",
+    "stage": "score",
+    "done": 12,
+    "total": 40
+  },
+  "JobDone": {
+    "job_id": "job-2",
+    "ok": false,
+    "error": {
+      "code": "offline",
+      "message": "Models need a connection to download."
+    }
+  }
+}

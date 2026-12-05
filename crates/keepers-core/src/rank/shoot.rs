@@ -10,7 +10,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use super::cull::{AutoDecision, Flag, cull, group_bests};
@@ -23,7 +23,7 @@ use crate::faces::{self, FACES_SCORER, FACES_VERSION, FacesError, FacesOptions, 
 use crate::group::{
     self, Group, GroupError, GroupOptions, GroupingMode, Scene, SimilarityAvailability, Strictness,
 };
-use crate::ingest::{self, FrameId, ScanError, ScanOptions, ShootId};
+use crate::ingest::{self, FrameId, ScanError, ScanOptions, ScanResult, ShootId};
 use crate::journal::{
     AcceptItem, EventBody, FrameDecision, Journal, JournalError, Label, effective,
 };
@@ -268,6 +268,8 @@ pub struct CulledShoot {
     /// The scan's errors and the frames whose preview did not decode, by path, then code.
     pub errors: Vec<DocumentError>,
     journal: Journal,
+    /// False for a shoot that is only scanned ([`CulledShoot::unanalysed`]).
+    analysed: bool,
 }
 
 /// What a decision changes.
@@ -286,7 +288,7 @@ pub enum Change {
 }
 
 /// The counts of `keepers.cull/1`: effective flags and frames decided by the photographer.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CullSummary {
     pub frames: u32,
     pub pick: u32,
@@ -351,6 +353,31 @@ fn read_features(
     Ok(out)
 }
 
+/// Which settings a pipeline run culls with.
+#[derive(Clone, Copy, Debug)]
+pub enum RunSettings<'a> {
+    /// The journal's last `cull_settings`, else `file_defaults` (from `settings.json`), with
+    /// `overrides` on top: what the CLI runs with.
+    Resolved {
+        overrides: &'a SettingsOverrides,
+        file_defaults: &'a CullSettings,
+    },
+    /// Exactly these settings, every field: what the app's cull panel asks for.
+    Exactly(&'a CullSettings),
+}
+
+impl RunSettings<'_> {
+    fn choose(&self, recorded: Option<&CullSettings>) -> CullSettings {
+        match self {
+            RunSettings::Resolved {
+                overrides,
+                file_defaults,
+            } => resolve_settings(recorded, file_defaults, overrides),
+            RunSettings::Exactly(settings) => (*settings).clone().normalised(),
+        }
+    }
+}
+
 /// Runs the whole pipeline on a folder and the automatic cull on its result: scan, score, faces
 /// (only when the face models are ready), group with the resolved settings' strictness and gap,
 /// then the cull, whose rows replace the `cull` table. Each stage reuses its cache, so a second
@@ -370,6 +397,29 @@ pub fn run_pipeline(
     progress: &dyn Progress,
     cancel: &CancelToken,
 ) -> Result<CulledShoot, CullError> {
+    let scanned = scan_folder(dir, opts, env, progress, cancel)?;
+    cull_scanned(
+        &scanned,
+        opts,
+        RunSettings::Resolved {
+            overrides,
+            file_defaults,
+        },
+        env,
+        models,
+        progress,
+        cancel,
+    )
+}
+
+/// The pipeline's first stage: the scan, a cancelled one being [`CullError::Cancelled`].
+pub fn scan_folder(
+    dir: &Path,
+    opts: &PipelineOptions,
+    env: &Env,
+    progress: &dyn Progress,
+    cancel: &CancelToken,
+) -> Result<ScanResult, CullError> {
     let scan_opts = ScanOptions {
         data_dir: opts.data_dir.clone(),
         threads: opts.threads,
@@ -378,12 +428,23 @@ pub fn run_pipeline(
     if scanned.cancelled {
         return Err(CullError::Cancelled(Stage::Scan));
     }
+    Ok(scanned)
+}
+
+/// The pipeline after the scan (score, faces, group and the cull, as [`run_pipeline`] runs
+/// them) over what `scanned` found, which must be the folder's latest scan.
+#[allow(clippy::too_many_arguments)]
+pub fn cull_scanned(
+    scanned: &ScanResult,
+    opts: &PipelineOptions,
+    run_settings: RunSettings<'_>,
+    env: &Env,
+    models: &Models,
+    progress: &dyn Progress,
+    cancel: &CancelToken,
+) -> Result<CulledShoot, CullError> {
     let journal = Journal::open(&opts.data_dir.journal_path(&scanned.shoot_id))?;
-    let settings = resolve_settings(
-        journal.replay().cull_settings.as_ref(),
-        file_defaults,
-        overrides,
-    );
+    let settings = run_settings.choose(journal.replay().cull_settings.as_ref());
     let faces_availability = models.faces_availability();
     let similarity = models.similarity_availability();
     let mut errors: Vec<DocumentError> = scanned.errors.iter().map(DocumentError::from).collect();
@@ -400,7 +461,7 @@ pub fn run_pipeline(
         // Nothing to cull: no cache is opened and nothing is written.
         errors.sort_by(|a, b| a.path.cmp(&b.path).then_with(|| a.code.cmp(&b.code)));
         return Ok(CulledShoot {
-            shoot_id: scanned.shoot_id,
+            shoot_id: scanned.shoot_id.clone(),
             settings,
             grouping: GroupingMode::of(&similarity),
             faces: faces_availability,
@@ -410,6 +471,7 @@ pub fn run_pipeline(
             scenes: Vec::new(),
             errors,
             journal,
+            analysed: true,
         });
     }
 
@@ -513,7 +575,7 @@ pub fn run_pipeline(
         "stage end"
     );
     Ok(CulledShoot {
-        shoot_id: scanned.shoot_id,
+        shoot_id: scanned.shoot_id.clone(),
         settings,
         faces: faces_availability,
         similarity,
@@ -523,10 +585,74 @@ pub fn run_pipeline(
         scenes: grouped.scenes,
         errors,
         journal,
+        analysed: true,
     })
 }
 
 impl CulledShoot {
+    /// A shoot that is scanned but not analysed yet: every frame without an automatic decision
+    /// (its flag is the photographer's, else none), in no group and no scene, with the settings
+    /// the next run will resolve (the journal's, else `file_defaults`). Decisions, undo and redo
+    /// work as after a cull. `faces`, `similarity` and `grouping` say nothing until a run: they
+    /// read as if no model were installed.
+    pub fn unanalysed(
+        scanned: &ScanResult,
+        data_dir: &DataDir,
+        file_defaults: &CullSettings,
+    ) -> Result<CulledShoot, CullError> {
+        let journal = Journal::open(&data_dir.journal_path(&scanned.shoot_id))?;
+        let settings = resolve_settings(
+            journal.replay().cull_settings.as_ref(),
+            file_defaults,
+            &SettingsOverrides::default(),
+        );
+        let frames = scanned
+            .frames
+            .iter()
+            .map(|f| CullFrame {
+                index: f.index,
+                frame_id: f.frame_id.clone(),
+                path: f.files.first().map(|r| r.path.clone()).unwrap_or_default(),
+                group: None,
+                scene: String::new(),
+                auto: None,
+            })
+            .collect();
+        Ok(CulledShoot {
+            shoot_id: scanned.shoot_id.clone(),
+            settings,
+            faces: FacesAvailability::ModelsMissing,
+            similarity: SimilarityAvailability::ModelMissing,
+            grouping: GroupingMode::HashOnly,
+            frames,
+            groups: Vec::new(),
+            scenes: Vec::new(),
+            errors: scanned.errors.iter().map(DocumentError::from).collect(),
+            journal,
+            analysed: false,
+        })
+    }
+
+    /// Whether the pipeline ran: false for a shoot made by [`CulledShoot::unanalysed`].
+    pub fn is_analysed(&self) -> bool {
+        self.analysed
+    }
+
+    /// Reads the journal again from disk, so decisions written since this shoot was culled
+    /// (by another holder of the same journal) count.
+    pub fn reload_journal(&mut self) -> Result<(), CullError> {
+        self.journal.reload()?;
+        Ok(())
+    }
+
+    /// The best frame of each group under the group rule (the frame with `best_in_group`), by
+    /// group id; empty when `one_per_group` is off.
+    pub fn group_bests(&self) -> BTreeMap<String, u32> {
+        let decisions: Vec<AutoDecision> =
+            self.frames.iter().filter_map(|f| f.auto.clone()).collect();
+        group_bests(&decisions)
+    }
+
     /// The shoot's journal.
     pub fn journal(&self) -> &Journal {
         &self.journal
@@ -1040,6 +1166,63 @@ mod tests {
         s.decide(&[0], Change::Label(Some(Label::Blue)), &clock)
             .unwrap();
         assert_eq!(s.decision(0).label, Some(Label::Blue));
+    }
+
+    #[test]
+    fn an_unanalysed_shoot_takes_decisions_and_a_run_takes_exact_settings() {
+        let shoot = Shoot::new();
+        let clock = FixedClock("2026-01-02T00:00:00.000Z".parse::<Timestamp>().unwrap());
+        let opts = PipelineOptions {
+            data_dir: shoot.data.clone(),
+            threads: 2,
+        };
+        let cancel = CancelToken::new();
+        let scanned = scan_folder(&shoot.photos, &opts, &shoot.env, &NoProgress, &cancel).unwrap();
+        let mut scanned_only =
+            CulledShoot::unanalysed(&scanned, &shoot.data, &CullSettings::default()).unwrap();
+        assert!(!scanned_only.is_analysed());
+        assert_eq!(scanned_only.frames.len(), 4);
+        assert!(scanned_only.frames.iter().all(|f| f.auto.is_none()));
+        assert_eq!(scanned_only.settings, CullSettings::default());
+        scanned_only
+            .decide(&[1], Change::Flag(Flag::Pick), &clock)
+            .unwrap();
+        assert_eq!(scanned_only.summary().pick, 1);
+        assert_eq!(scanned_only.summary().none, 3);
+
+        // Every field of the given settings is used, the grouping ones too.
+        let exact = CullSettings {
+            keep_percent: 10,
+            burst_gap_s: 5.0,
+            min_composite: -0.0,
+            ..CullSettings::default()
+        };
+        let models = Models::open(shoot.models_dir.path(), &[]);
+        let mut culled = cull_scanned(
+            &scanned,
+            &opts,
+            RunSettings::Exactly(&exact),
+            &shoot.env,
+            &models,
+            &NoProgress,
+            &cancel,
+        )
+        .unwrap();
+        assert!(culled.is_analysed());
+        assert_eq!(culled.settings.burst_gap_s, 5.0);
+        assert_eq!(culled.settings.keep_percent, 10);
+        assert!(culled.settings.min_composite.is_sign_positive());
+        assert_eq!(culled.decision(1).flag, Flag::Pick);
+        assert!(culled.frames.iter().all(|f| f.auto.is_some()));
+
+        // A decision the other holder writes after the run counts once the journal is read again.
+        scanned_only.decide(&[2], Change::Stars(3), &clock).unwrap();
+        assert_eq!(culled.decision(2).stars, 0);
+        culled.reload_journal().unwrap();
+        assert_eq!(culled.decision(2).stars, 3);
+        // And the next write follows both.
+        culled.decide(&[0], Change::Stars(1), &clock).unwrap();
+        assert_eq!(culled.journal().replay().next_seq, 4);
     }
 
     #[test]
