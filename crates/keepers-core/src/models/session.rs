@@ -417,6 +417,21 @@ mod tests {
     }
 
     /// Two face rows whose files hold `bytes`, written into `dir` when `install` says so.
+    /// Rewrites a model file as an edit would. An edit moves the modification time, which is what
+    /// sends a verified file back to hashing; a rewrite within one tick of a coarse file-system
+    /// clock may not, so the time is moved on explicitly.
+    fn edit(path: &Path, bytes: &[u8]) {
+        fs::write(path, bytes).unwrap();
+        let later =
+            fs::metadata(path).unwrap().modified().unwrap() + std::time::Duration::from_secs(2);
+        fs::OpenOptions::new()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_modified(later)
+            .unwrap();
+    }
+
     fn fake(dir: &Path, install: bool) -> Registry {
         let detector = entry("detector", Task::FaceDetection, b"not a real detector");
         let marker = entry("marker", Task::FaceLandmarks, b"not a real landmark model");
@@ -481,7 +496,7 @@ mod tests {
 
         let mut flipped = b"not a real landmark model".to_vec();
         flipped[3] ^= 0x01;
-        fs::write(model_path(dir.path(), &registry.models[1]), &flipped).unwrap();
+        edit(&model_path(dir.path(), &registry.models[1]), &flipped);
         let models = Models::open_with(registry, dir.path(), &[]);
         assert_eq!(
             models.faces_availability(),
@@ -532,7 +547,7 @@ mod tests {
         // A flipped byte: damaged, before the runtime is looked at.
         let mut flipped = bytes.to_vec();
         flipped[0] ^= 0x01;
-        fs::write(model_path(dir.path(), &clip), &flipped).unwrap();
+        edit(&model_path(dir.path(), &clip), &flipped);
         let models = Models::open_with(registry, dir.path(), &[]);
         assert_eq!(
             models.similarity_availability(),
