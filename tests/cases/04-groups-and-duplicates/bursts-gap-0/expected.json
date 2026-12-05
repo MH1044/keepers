@@ -1,0 +1,170 @@
+{
+  "schema": "keepers.groups/1",
+  "shoot_id": "4a4b6f28722fc16687f6ab62f724c7ed",
+  "grouping": "hash_only",
+  "settings_hash": "1421feebcb4ae93d",
+  "frames": [
+    {
+      "index": 0,
+      "frame_id": "808c8558ecfd5552e0f0b26b5638abb6",
+      "group": "g0001",
+      "rank": 0,
+      "scene": "s001"
+    },
+    {
+      "index": 1,
+      "frame_id": "8f8e000ea5923de71202a8e981bb8cbc",
+      "group": "g0001",
+      "rank": 1,
+      "scene": "s001"
+    },
+    {
+      "index": 2,
+      "frame_id": "a61e5af5dbf92bb22b9d3571d6f60221",
+      "group": "g0001",
+      "rank": 2,
+      "scene": "s001"
+    },
+    {
+      "index": 3,
+      "frame_id": "2ab3b82264bd96438ed00931d67ed822",
+      "group": "g0001",
+      "rank": 3,
+      "scene": "s001"
+    },
+    {
+      "index": 4,
+      "frame_id": "e1bae368eca1130a5a4e16dcadd1eb01",
+      "group": "g0001",
+      "rank": 4,
+      "scene": "s001"
+    },
+    {
+      "index": 5,
+      "frame_id": "7fdc1ee9d1abc8e3fef3404e25c1fd80",
+      "group": "g0002",
+      "rank": 0,
+      "scene": "s001"
+    },
+    {
+      "index": 6,
+      "frame_id": "e586c84224a2b7e8cc80af528d525006",
+      "group": "g0002",
+      "rank": 1,
+      "scene": "s001"
+    },
+    {
+      "index": 7,
+      "frame_id": "34a0ed1dbcbf0fcdb0a7d441cd95026c",
+      "group": "g0002",
+      "rank": 2,
+      "scene": "s001"
+    },
+    {
+      "index": 8,
+      "frame_id": "c7f76553c0ee65bbd6c92c87fcc9b42d",
+      "group": "g0003",
+      "rank": 0,
+      "scene": "s001"
+    },
+    {
+      "index": 9,
+      "frame_id": "230502e579833ddf3d1b4786a8d62b38",
+      "group": "g0003",
+      "rank": 1,
+      "scene": "s001"
+    },
+    {
+      "index": 10,
+      "frame_id": "b59baba2b3f616bfa345b3e547675823",
+      "group": "g0003",
+      "rank": 2,
+      "scene": "s001"
+    },
+    {
+      "index": 11,
+      "frame_id": "be0482dd7f4b67d3bffe75a8d29348ce",
+      "group": "g0003",
+      "rank": 3,
+      "scene": "s001"
+    },
+    {
+      "index": 12,
+      "frame_id": "b2f20d5b2999f8cbd50596245ba81d2f",
+      "group": null,
+      "rank": null,
+      "scene": "s001"
+    },
+    {
+      "index": 13,
+      "frame_id": "747a6a3e05a2e38b3ae437494fc35a13",
+      "group": null,
+      "rank": null,
+      "scene": "s001"
+    },
+    {
+      "index": 14,
+      "frame_id": "6685caf95a42de7a4a3cabe5644a6036",
+      "group": null,
+      "rank": null,
+      "scene": "s001"
+    },
+    {
+      "index": 15,
+      "frame_id": "428da641e8376681895b2e6e1258ab12",
+      "group": null,
+      "rank": null,
+      "scene": "s001"
+    },
+    {
+      "index": 16,
+      "frame_id": "5186a2ff6c5cc7c01b2d1c506acda1a0",
+      "group": "g0004",
+      "rank": 0,
+      "scene": "s001"
+    },
+    {
+      "index": 17,
+      "frame_id": "f27d83986b40d318ef15409ba03fcd06",
+      "group": "g0004",
+      "rank": 1,
+      "scene": "s002"
+    }
+  ],
+  "groups": [
+    {
+      "id": "g0001",
+      "members": [0, 1, 2, 3, 4]
+    },
+    {
+      "id": "g0002",
+      "members": [5, 6, 7]
+    },
+    {
+      "id": "g0003",
+      "members": [8, 9, 10, 11]
+    },
+    {
+      "id": "g0004",
+      "members": [16, 17]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s001",
+      "first": 0,
+      "last": 16
+    },
+    {
+      "id": "s002",
+      "first": 17,
+      "last": 17
+    }
+  ],
+  "singletons": 4,
+  "errors": [],
+  "summary": {
+    "frames": 18,
+    "recomputed": 18
+  }
+}

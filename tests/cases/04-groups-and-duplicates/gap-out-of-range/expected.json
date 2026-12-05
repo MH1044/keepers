@@ -1,0 +1,5 @@
+{
+  "schema": "keepers.error/1",
+  "code": "usage",
+  "message": "--gap must be a number of seconds from 0 to 60, not '61'."
+}

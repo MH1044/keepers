@@ -8,6 +8,7 @@ pub mod cache;
 pub mod env;
 pub mod error;
 pub mod faces;
+pub mod group;
 pub mod ingest;
 pub mod journal;
 pub mod logging;

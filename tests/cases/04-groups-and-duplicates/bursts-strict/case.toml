@@ -1,0 +1,15 @@
+description = "Acceptance 9: group of gen/bursts --json --strictness strict in hash-only mode keeps every burst and the pair (copies of one scene lie within 6 bits) and prints another settings hash"
+fixture = "gen/bursts"
+args = ["group", "{fixture}", "--json", "--strictness", "strict", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+# {tmp}/models does not exist: hash-only mode.
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# Strict confirms a candidate at a Hamming distance of at most 6 (Scope 4). The generator's own
+# test (crates/keepers-fixtures/src/bursts.rs, Scope 1 transcribed, on the frames as decoded
+# from their JPEGs) measures every pair of copies of one scene within 3 bits, so every candidate
+# is still confirmed and the groups and scenes are those of the bursts case; frame ids and the
+# shoot id from tests/fixtures/gen/bursts/truth.toml.
+# settings_hash: sha256sum of
+# {"burst_gap_s":2.0,"grouping":"hash_only","max_group":40,"strictness":"strict"}, first 16 hex
+# digits: ef895c1c08d0621c.

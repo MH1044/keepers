@@ -1,5 +1,5 @@
 -- cache/shoots/<shoot>/cache.sqlite (docs/ARCHITECTURE.md §4). Derived: a user_version mismatch
--- deletes and rebuilds it. Later modules add their tables (faces, hashes, ...).
+-- deletes and rebuilds it. Later modules add their tables.
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE files (file_id TEXT PRIMARY KEY, frame_id TEXT NOT NULL, rel_path TEXT NOT NULL UNIQUE,
   format TEXT NOT NULL CHECK (format IN ('jpeg','cr2','cr3','nef','arw','raf','orf','rw2','dng')),
@@ -31,3 +31,14 @@ CREATE TABLE faces (frame_id TEXT NOT NULL REFERENCES frames ON DELETE CASCADE, 
   eyes TEXT NOT NULL CHECK (eyes IN ('open','closed','uncertain','too_small')),
   version INTEGER NOT NULL, PRIMARY KEY (frame_id, n));
 CREATE INDEX faces_eyes ON faces(eyes);
+-- Module 04. Hashes and embeddings are kept per frame while its preview and orientation are
+-- unchanged: the scan's store deletes those of removed frames and of frames whose preview or
+-- orientation changed. Groups, members and scenes are recomputed on every run; the scan's store
+-- deletes every one of their rows. dhash holds the u64's bits as a signed integer.
+CREATE TABLE hashes (frame_id TEXT PRIMARY KEY, dhash INTEGER NOT NULL, version INTEGER NOT NULL);
+CREATE TABLE embeddings (frame_id TEXT PRIMARY KEY, model TEXT NOT NULL, dim INTEGER NOT NULL,
+  vector BLOB NOT NULL);                                                 -- f32 LE, L2-normalised
+CREATE TABLE groups (group_id TEXT PRIMARY KEY, settings_hash TEXT NOT NULL, best_frame_id TEXT NOT NULL);
+CREATE TABLE group_members (group_id TEXT NOT NULL REFERENCES groups ON DELETE CASCADE,
+  frame_id TEXT NOT NULL UNIQUE, rank INTEGER NOT NULL, PRIMARY KEY (group_id, frame_id));
+CREATE TABLE scenes (scene_id TEXT PRIMARY KEY, first_idx INTEGER NOT NULL, last_idx INTEGER NOT NULL);

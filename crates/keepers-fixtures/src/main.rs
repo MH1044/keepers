@@ -17,8 +17,8 @@ use sha2::{Digest, Sha256};
 use keepers_fixtures::exif_writer::{self, ExifFields};
 use keepers_fixtures::scene::{self, Rng};
 use keepers_fixtures::{
-    JPEG_QUALITY, SCENE_HEIGHT, SCENE_WIDTH, blur, blur_ladder, containers, dof, encode_jpeg,
-    exif_sets, exposure_sets, motion, pairs,
+    JPEG_QUALITY, SCENE_HEIGHT, SCENE_WIDTH, blur, blur_ladder, bursts, containers, dof,
+    encode_jpeg, exif_sets, exposure_sets, long_burst, motion, pairs,
 };
 
 #[derive(Parser, Debug)]
@@ -89,6 +89,10 @@ fn generate(out: &Path, seed: u64) -> io::Result<()> {
     println!("fixtures: {} ({written} files)", motion::SET);
     let written = dof::write(&out.join(dof::SET), seed)?;
     println!("fixtures: {} ({written} files)", dof::SET);
+    let written = bursts::write(&out.join(bursts::SET), seed)?;
+    println!("fixtures: {} ({written} files)", bursts::SET);
+    let written = long_burst::write(&out.join(long_burst::SET), seed)?;
+    println!("fixtures: {} ({written} files)", long_burst::SET);
     Ok(())
 }
 

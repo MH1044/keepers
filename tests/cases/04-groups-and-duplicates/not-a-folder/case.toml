@@ -1,0 +1,8 @@
+description = "Design notes CLI: group scans first exactly as scan does, so a file path gives the scan's not_a_folder document with the path as given, exit 1"
+fixture = "gen/bursts"
+args = ["group", "tests/fixtures/gen/bursts/truth.toml", "--json", "--data-dir", "{tmp}"]
+exit_code = 1
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# expected.json: the scan's error for a path that is not a folder ("Not a folder: {path}", module
+# 01), as the 02-technical-scores not-a-folder case prints it for keepers score.

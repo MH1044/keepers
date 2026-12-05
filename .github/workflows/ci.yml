@@ -101,17 +101,18 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      # The ONNX Runtime library differs per operating system, so the key names it too.
+      # The ONNX Runtime library differs per operating system, so the key names it too. The
+      # `models-all-` prefix marks a cache holding every group, the similarity model included.
       - name: Restore the models
         id: models-cache
         uses: actions/cache@v4
         with:
           path: models
-          key: models-${{ runner.os }}-${{ hashFiles('crates/keepers-core/registry/models.toml') }}
+          key: models-all-${{ runner.os }}-${{ hashFiles('crates/keepers-core/registry/models.toml') }}
 
-      - name: Fetch the face models and ONNX Runtime (checksum verified)
+      - name: Fetch every model and ONNX Runtime (checksum verified)
         if: steps.models-cache.outputs.cache-hit != 'true'
-        run: sh scripts/fetch-models.sh
+        run: sh scripts/fetch-models.sh --group all
 
       - name: Generate fixtures
         run: cargo run -q -p keepers-fixtures -- --out tests/fixtures/gen --seed 1 --check tests/fixtures/gen.sha256
@@ -126,3 +127,13 @@ jobs:
           cargo test -p keepers-cli --bin keepers commands::faces
           cargo test -p keepers-core --test originals_untouched
           GOLDEN_FILTER=03-faces-and-eyes cargo test -p keepers-cli --test golden
+
+      - name: Group and duplicate tests
+        env:
+          KEEPERS_MODELS_DIR: ${{ github.workspace }}/models
+        run: |
+          cargo test -p keepers-core --lib group::
+          cargo test -p keepers-core --test 04_groups_and_duplicates
+          cargo test -p keepers-cli --test 04_groups_and_duplicates_cli
+          cargo test -p keepers-cli --bin keepers commands::group
+          GOLDEN_FILTER=04-groups-and-duplicates cargo test -p keepers-cli --test golden

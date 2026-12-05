@@ -1,0 +1,381 @@
+{
+  "schema": "keepers.groups/1",
+  "shoot_id": "627c1e8b07519117027efc34335d11e4",
+  "grouping": "hash_only",
+  "settings_hash": "8d543f4ea86421a4",
+  "frames": [
+    {
+      "index": 0,
+      "frame_id": "cfc32d12410e429e5d2a32f2725e60c1",
+      "group": "g0001",
+      "rank": 0,
+      "scene": "s001"
+    },
+    {
+      "index": 1,
+      "frame_id": "04471172f68ccf96e895b71e0182c17b",
+      "group": "g0001",
+      "rank": 1,
+      "scene": "s001"
+    },
+    {
+      "index": 2,
+      "frame_id": "0b27ddcad7093dfa5eec082c8dc0cbc2",
+      "group": "g0001",
+      "rank": 2,
+      "scene": "s001"
+    },
+    {
+      "index": 3,
+      "frame_id": "dc190b32d577bc2fb28b177cffd18899",
+      "group": "g0001",
+      "rank": 3,
+      "scene": "s001"
+    },
+    {
+      "index": 4,
+      "frame_id": "ea6ec0401c9dcc8cb4af0f1378c12e79",
+      "group": "g0001",
+      "rank": 4,
+      "scene": "s001"
+    },
+    {
+      "index": 5,
+      "frame_id": "2d8138aca19f2274698d3508bb3b2a51",
+      "group": "g0001",
+      "rank": 5,
+      "scene": "s001"
+    },
+    {
+      "index": 6,
+      "frame_id": "9aa0360e4e93699f517d11d1fc9d15e4",
+      "group": "g0001",
+      "rank": 6,
+      "scene": "s001"
+    },
+    {
+      "index": 7,
+      "frame_id": "7c4d2eac9adddbacaf9cc06f0326b673",
+      "group": "g0001",
+      "rank": 7,
+      "scene": "s001"
+    },
+    {
+      "index": 8,
+      "frame_id": "fd32d7da683db16d33915b434ea5fcce",
+      "group": "g0001",
+      "rank": 8,
+      "scene": "s001"
+    },
+    {
+      "index": 9,
+      "frame_id": "70581b585848842ffe4c50e4b8b8b4f2",
+      "group": "g0001",
+      "rank": 9,
+      "scene": "s001"
+    },
+    {
+      "index": 10,
+      "frame_id": "163189f2a85fcab15693534ef1050e1d",
+      "group": "g0001",
+      "rank": 10,
+      "scene": "s001"
+    },
+    {
+      "index": 11,
+      "frame_id": "78d47063e2a4849d2266d07b44e9fdd7",
+      "group": "g0001",
+      "rank": 11,
+      "scene": "s001"
+    },
+    {
+      "index": 12,
+      "frame_id": "3bca26474d88c09887013ae88a531a49",
+      "group": "g0001",
+      "rank": 12,
+      "scene": "s001"
+    },
+    {
+      "index": 13,
+      "frame_id": "f6db3e8c4d3e4dddce37f4b4458f3b45",
+      "group": "g0001",
+      "rank": 13,
+      "scene": "s001"
+    },
+    {
+      "index": 14,
+      "frame_id": "59e84a022e51d032697bf47e1972eb50",
+      "group": "g0001",
+      "rank": 14,
+      "scene": "s001"
+    },
+    {
+      "index": 15,
+      "frame_id": "5dee7ef188ad25c7f8c499ff8df85e81",
+      "group": "g0001",
+      "rank": 15,
+      "scene": "s001"
+    },
+    {
+      "index": 16,
+      "frame_id": "354b8062a0de6c17d2a099861e867434",
+      "group": "g0001",
+      "rank": 16,
+      "scene": "s001"
+    },
+    {
+      "index": 17,
+      "frame_id": "ca5118b07a0481ebe0c43a63945342ba",
+      "group": "g0001",
+      "rank": 17,
+      "scene": "s001"
+    },
+    {
+      "index": 18,
+      "frame_id": "875e4db5fe7350d55757db50ca710c11",
+      "group": "g0001",
+      "rank": 18,
+      "scene": "s001"
+    },
+    {
+      "index": 19,
+      "frame_id": "c237a29169bd84675c3cf512c9371fc8",
+      "group": "g0001",
+      "rank": 19,
+      "scene": "s001"
+    },
+    {
+      "index": 20,
+      "frame_id": "676827b594b7b2d79c35ab8263c0b9d2",
+      "group": "g0001",
+      "rank": 20,
+      "scene": "s001"
+    },
+    {
+      "index": 21,
+      "frame_id": "29b069bf68bc8d9ee8e505be2563428a",
+      "group": "g0001",
+      "rank": 21,
+      "scene": "s001"
+    },
+    {
+      "index": 22,
+      "frame_id": "7a9eb8b0e59796b2ecb6cc88d3a054e7",
+      "group": "g0001",
+      "rank": 22,
+      "scene": "s001"
+    },
+    {
+      "index": 23,
+      "frame_id": "5580d379ebb396a83653783810ca7c52",
+      "group": "g0001",
+      "rank": 23,
+      "scene": "s001"
+    },
+    {
+      "index": 24,
+      "frame_id": "9a3c4635a2f23c9de0a5f97d0878946a",
+      "group": "g0001",
+      "rank": 24,
+      "scene": "s001"
+    },
+    {
+      "index": 25,
+      "frame_id": "d8520e252a5a77677a8ad593af903272",
+      "group": "g0002",
+      "rank": 0,
+      "scene": "s001"
+    },
+    {
+      "index": 26,
+      "frame_id": "1c60cd808567d9a8069bd3922d86036f",
+      "group": "g0002",
+      "rank": 1,
+      "scene": "s001"
+    },
+    {
+      "index": 27,
+      "frame_id": "780317e5725d6439d0f7dd2d2a97daa1",
+      "group": "g0002",
+      "rank": 2,
+      "scene": "s001"
+    },
+    {
+      "index": 28,
+      "frame_id": "061e04849b25ee3715dcafc850eddfbb",
+      "group": "g0002",
+      "rank": 3,
+      "scene": "s001"
+    },
+    {
+      "index": 29,
+      "frame_id": "c182fe70c11985689157f5dd7044c40d",
+      "group": "g0002",
+      "rank": 4,
+      "scene": "s001"
+    },
+    {
+      "index": 30,
+      "frame_id": "03a728b75127379ba4da7cc262a89b52",
+      "group": "g0002",
+      "rank": 5,
+      "scene": "s001"
+    },
+    {
+      "index": 31,
+      "frame_id": "30de730d239c5277bdc512f2efb70c75",
+      "group": "g0002",
+      "rank": 6,
+      "scene": "s001"
+    },
+    {
+      "index": 32,
+      "frame_id": "10a50447ae0c7f5c1b27c72d87720e9e",
+      "group": "g0002",
+      "rank": 7,
+      "scene": "s001"
+    },
+    {
+      "index": 33,
+      "frame_id": "41b4a3680e6df7e10f7c88d10ff52b83",
+      "group": "g0002",
+      "rank": 8,
+      "scene": "s001"
+    },
+    {
+      "index": 34,
+      "frame_id": "583090be85aeb4db3cc0b21fd8d30844",
+      "group": "g0002",
+      "rank": 9,
+      "scene": "s001"
+    },
+    {
+      "index": 35,
+      "frame_id": "0f5b43d7bd4bd368d902a370db342062",
+      "group": "g0002",
+      "rank": 10,
+      "scene": "s001"
+    },
+    {
+      "index": 36,
+      "frame_id": "da34662ca4fa4ec0d2b0c94307acbca9",
+      "group": "g0002",
+      "rank": 11,
+      "scene": "s001"
+    },
+    {
+      "index": 37,
+      "frame_id": "a968ba887df30e73849ed8dc0e33ca5e",
+      "group": "g0002",
+      "rank": 12,
+      "scene": "s001"
+    },
+    {
+      "index": 38,
+      "frame_id": "5734a0d7527760f80799df5cf4caad80",
+      "group": "g0002",
+      "rank": 13,
+      "scene": "s001"
+    },
+    {
+      "index": 39,
+      "frame_id": "d49f325f1ebcd22e4850de28dbd4e368",
+      "group": "g0002",
+      "rank": 14,
+      "scene": "s001"
+    },
+    {
+      "index": 40,
+      "frame_id": "8a7fcec5e147a0d54a3df962439a5eca",
+      "group": "g0002",
+      "rank": 15,
+      "scene": "s001"
+    },
+    {
+      "index": 41,
+      "frame_id": "16d6c7b62d2d48cbf7369bde285445c7",
+      "group": "g0002",
+      "rank": 16,
+      "scene": "s001"
+    },
+    {
+      "index": 42,
+      "frame_id": "b2e2a4f76ea64bc5a21c72ae12be2f5a",
+      "group": "g0002",
+      "rank": 17,
+      "scene": "s001"
+    },
+    {
+      "index": 43,
+      "frame_id": "c3a4f5a4d910ce11e551fdc4424e5167",
+      "group": "g0002",
+      "rank": 18,
+      "scene": "s001"
+    },
+    {
+      "index": 44,
+      "frame_id": "43bbd9665a048ee320cb82d509190e43",
+      "group": "g0002",
+      "rank": 19,
+      "scene": "s001"
+    },
+    {
+      "index": 45,
+      "frame_id": "31c4c0779fd421a416cb5a0c434c4139",
+      "group": "g0002",
+      "rank": 20,
+      "scene": "s001"
+    },
+    {
+      "index": 46,
+      "frame_id": "aa7504e2bd511589676bcbfa9c89d172",
+      "group": "g0002",
+      "rank": 21,
+      "scene": "s001"
+    },
+    {
+      "index": 47,
+      "frame_id": "9c31888584a6cf84a7b840a954a53f33",
+      "group": "g0002",
+      "rank": 22,
+      "scene": "s001"
+    },
+    {
+      "index": 48,
+      "frame_id": "6afecc013439d1b1e8a4c73e78c56e4b",
+      "group": "g0002",
+      "rank": 23,
+      "scene": "s001"
+    },
+    {
+      "index": 49,
+      "frame_id": "cf9af886bac2ad43ac6284a5f455e65a",
+      "group": "g0002",
+      "rank": 24,
+      "scene": "s001"
+    }
+  ],
+  "groups": [
+    {
+      "id": "g0001",
+      "members": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+    },
+    {
+      "id": "g0002",
+      "members": [25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s001",
+      "first": 0,
+      "last": 49
+    }
+  ],
+  "singletons": 0,
+  "errors": [],
+  "summary": {
+    "frames": 50,
+    "recomputed": 50
+  }
+}

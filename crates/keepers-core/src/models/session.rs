@@ -1,5 +1,6 @@
-//! ONNX Runtime and the face models' sessions (`docs/modules/03-faces-and-eyes.md`, Scope 4 and
-//! "Faces pipeline").
+//! ONNX Runtime and the models' sessions: the face models (`docs/modules/03-faces-and-eyes.md`,
+//! Scope 4 and "Faces pipeline") and the optional similarity model
+//! (`docs/modules/04-groups-and-duplicates.md`, "Availability").
 //!
 //! The runtime library is loaded at run time (`ort` with `load-dynamic`) from the first candidate
 //! path that loads; the caller builds the candidate list, so the core reads no environment. A
@@ -17,8 +18,9 @@ use ort::session::Session;
 
 use super::ModelError;
 use super::download::{ensure_verified, model_path};
-use super::registry::{Group, Registry, Task};
+use super::registry::{Group, ModelEntry, Registry, Task};
 use crate::faces::{Landmarks, YuNet};
+use crate::group::Clip;
 
 /// The ONNX Runtime library's file name on this platform.
 pub fn runtime_library_name() -> &'static str {
@@ -73,6 +75,56 @@ impl FacesAvailability {
             FacesAvailability::RuntimeMissing => Some(
                 "Face and eye checks are off: the ONNX Runtime library was not found. Put it in \
                  the models folder or next to Keepers."
+                    .to_string(),
+            ),
+        }
+    }
+}
+
+/// Whether grouping can use the similarity model, checked in this order. Only `Ready` groups by
+/// CLIP similarity; anything else groups by hash only.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SimilarityAvailability {
+    /// The model is installed and verified, and the runtime and its session loaded.
+    Ready,
+    /// No `similarity` row for image embeddings, or its file is not installed.
+    ModelMissing,
+    /// The model file does not match its checksum, or does not load.
+    ModelDamaged {
+        /// The model's id.
+        id: String,
+    },
+    /// No candidate ONNX Runtime library loads.
+    RuntimeMissing,
+}
+
+impl SimilarityAvailability {
+    /// The reason code when grouping is limited to hashes; `None` when ready.
+    pub fn reason(&self) -> Option<&'static str> {
+        match self {
+            SimilarityAvailability::Ready => None,
+            SimilarityAvailability::ModelMissing => Some("model_missing"),
+            SimilarityAvailability::ModelDamaged { .. } => Some("model_damaged"),
+            SimilarityAvailability::RuntimeMissing => Some("runtime_missing"),
+        }
+    }
+
+    /// The one line a person reads when grouping is limited to hashes; `None` when ready.
+    pub fn message(&self) -> Option<String> {
+        match self {
+            SimilarityAvailability::Ready => None,
+            SimilarityAvailability::ModelMissing => Some(
+                "Grouping by similarity is limited: the similarity model is not installed. \
+                 Download it with `keepers models download --group similarity` for better groups."
+                    .to_string(),
+            ),
+            SimilarityAvailability::ModelDamaged { id } => Some(format!(
+                "Grouping by similarity is limited: model {id} is damaged (checksum mismatch). \
+                 Download it again with `keepers models download --group similarity`."
+            )),
+            SimilarityAvailability::RuntimeMissing => Some(
+                "Grouping by similarity is limited: the ONNX Runtime library was not found. Put \
+                 it in the models folder or next to Keepers."
                     .to_string(),
             ),
         }
@@ -189,6 +241,14 @@ pub struct Models {
     dir: PathBuf,
     runtime_candidates: Vec<PathBuf>,
     sessions: OnceLock<FaceSessions>,
+    clip: OnceLock<Clip>,
+}
+
+/// The key an embedding is stored under: `<id>@<first 16 hex digits of the registry sha256>`, so
+/// another export of the model under the same id never reuses a stored vector.
+pub(crate) fn embedding_model_key(entry: &ModelEntry) -> String {
+    let short: String = entry.sha256.chars().take(16).collect();
+    format!("{}@{short}", entry.id)
 }
 
 impl Models {
@@ -208,6 +268,7 @@ impl Models {
             dir: models_dir.to_path_buf(),
             runtime_candidates: runtime_candidates.to_vec(),
             sessions: OnceLock::new(),
+            clip: OnceLock::new(),
         }
     }
 
@@ -270,6 +331,53 @@ impl Models {
     pub fn yunet(&self) -> Option<&YuNet> {
         self.sessions.get().map(|s| &s.yunet)
     }
+
+    /// The registry's `similarity` row for image embeddings, if it has one.
+    pub(crate) fn similarity_entry(&self) -> Option<&ModelEntry> {
+        self.registry
+            .models
+            .iter()
+            .find(|e| e.group == Group::Similarity && e.task == Task::ImageEmbedding)
+    }
+
+    /// Checks, in this order: the similarity model is installed; it matches its checksum (hashed
+    /// again when its size or modification time changed since its last verification); a runtime
+    /// candidate loads; its session loads. The face models are not needed. Only `Ready` lets
+    /// grouping use CLIP similarity.
+    pub fn similarity_availability(&self) -> SimilarityAvailability {
+        let Some(entry) = self.similarity_entry() else {
+            return SimilarityAvailability::ModelMissing;
+        };
+        let path = model_path(&self.dir, entry);
+        if !path.is_file() {
+            return SimilarityAvailability::ModelMissing;
+        }
+        let damaged = || SimilarityAvailability::ModelDamaged {
+            id: entry.id.clone(),
+        };
+        if ensure_verified(entry, &self.dir).is_err() {
+            return damaged();
+        }
+        let Some(env) = runtime_environment(&self.runtime_candidates) else {
+            return SimilarityAvailability::RuntimeMissing;
+        };
+        if self.clip.get().is_some() {
+            return SimilarityAvailability::Ready;
+        }
+        match SessionPool::open(&env, &path) {
+            Ok(pool) => {
+                // Two threads may get here together; either session is as good.
+                let _ = self.clip.set(Clip::new(pool));
+                SimilarityAvailability::Ready
+            }
+            Err(_) => damaged(),
+        }
+    }
+
+    /// The similarity model's sessions, once [`Models::similarity_availability`] has said `Ready`.
+    pub fn clip(&self) -> Option<&Clip> {
+        self.clip.get()
+    }
 }
 
 impl std::fmt::Debug for Models {
@@ -278,6 +386,7 @@ impl std::fmt::Debug for Models {
             .field("dir", &self.dir)
             .field("runtime_candidates", &self.runtime_candidates)
             .field("loaded", &self.sessions.get().is_some())
+            .field("clip_loaded", &self.clip.get().is_some())
             .finish_non_exhaustive()
     }
 }
@@ -380,6 +489,100 @@ mod tests {
                 id: "marker".into()
             }
         );
+    }
+
+    #[test]
+    fn similarity_availability_is_checked_in_order() {
+        let dir = tempfile::tempdir().unwrap();
+        let bytes = b"not a real image encoder";
+        let mut clip = entry("encoder", Task::ImageEmbedding, bytes);
+        clip.group = Group::Similarity;
+        let registry = Registry {
+            models: vec![clip.clone()],
+            runtimes: Vec::new(),
+        };
+        // No row at all, a face row only, and a row whose file is absent: missing.
+        let none = Models::open_with(fake(dir.path(), false), dir.path(), &[]);
+        assert_eq!(
+            none.similarity_availability(),
+            SimilarityAvailability::ModelMissing
+        );
+        let models = Models::open_with(registry.clone(), dir.path(), &[]);
+        assert_eq!(
+            models.similarity_availability(),
+            SimilarityAvailability::ModelMissing
+        );
+        assert_eq!(
+            Models::open(dir.path(), &[]).similarity_availability(),
+            SimilarityAvailability::ModelMissing
+        );
+
+        // Installed and matching, but no runtime loads. The face models are not needed.
+        fs::create_dir_all(dir.path().join("encoder")).unwrap();
+        fs::write(model_path(dir.path(), &clip), bytes).unwrap();
+        let junk = dir.path().join(runtime_library_name());
+        fs::write(&junk, b"no library").unwrap();
+        let models = Models::open_with(registry.clone(), dir.path(), &[junk]);
+        assert_eq!(
+            models.similarity_availability(),
+            SimilarityAvailability::RuntimeMissing
+        );
+        assert!(models.clip().is_none());
+
+        // A flipped byte: damaged, before the runtime is looked at.
+        let mut flipped = bytes.to_vec();
+        flipped[0] ^= 0x01;
+        fs::write(model_path(dir.path(), &clip), &flipped).unwrap();
+        let models = Models::open_with(registry, dir.path(), &[]);
+        assert_eq!(
+            models.similarity_availability(),
+            SimilarityAvailability::ModelDamaged {
+                id: "encoder".into()
+            }
+        );
+        assert_eq!(
+            embedding_model_key(&clip),
+            format!("encoder@{}", &clip.sha256[..16])
+        );
+    }
+
+    #[test]
+    fn similarity_reasons_and_messages_follow_the_spec() {
+        assert_eq!(SimilarityAvailability::Ready.reason(), None);
+        assert_eq!(SimilarityAvailability::Ready.message(), None);
+        assert_eq!(
+            SimilarityAvailability::ModelMissing.reason(),
+            Some("model_missing")
+        );
+        assert_eq!(
+            SimilarityAvailability::ModelMissing.message().unwrap(),
+            "Grouping by similarity is limited: the similarity model is not installed. Download it with `keepers models download --group similarity` for better groups."
+        );
+        let damaged = SimilarityAvailability::ModelDamaged {
+            id: "clip-vit-b32".into(),
+        };
+        assert_eq!(damaged.reason(), Some("model_damaged"));
+        assert_eq!(
+            damaged.message().unwrap(),
+            "Grouping by similarity is limited: model clip-vit-b32 is damaged (checksum mismatch). Download it again with `keepers models download --group similarity`."
+        );
+        assert_eq!(
+            SimilarityAvailability::RuntimeMissing.reason(),
+            Some("runtime_missing")
+        );
+        assert_eq!(
+            SimilarityAvailability::RuntimeMissing.message().unwrap(),
+            "Grouping by similarity is limited: the ONNX Runtime library was not found. Put it in the models folder or next to Keepers."
+        );
+    }
+
+    #[test]
+    fn the_builtin_similarity_row_is_clip() {
+        let models = Models::open(Path::new("nowhere"), &[]);
+        let entry = models.similarity_entry().unwrap();
+        assert_eq!(entry.id, "clip-vit-b32");
+        assert_eq!(entry.file, "model.onnx");
+        assert_eq!(embedding_model_key(entry), "clip-vit-b32@c68d3d9a200ddd2a");
     }
 
     #[test]

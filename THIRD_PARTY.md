@@ -78,7 +78,7 @@ and checked against its SHA-256 there; never committed (`docs/adr/0004-model-set
 |---|---|---|---|
 | YuNet 2026may (`face_detection_yunet_2026may.onnx`, 229,738 bytes) | finding faces | MIT (the model folder's README) | OpenCV Zoo, https://github.com/opencv/opencv_zoo/tree/26cc381e4d2594bb9f47a26eb8fd96c94a13660d/models/face_detection_yunet |
 | MediaPipe Face Mesh V2, ONNX conversion (`face_landmarks.onnx`, 4,920,979 bytes) | the 478 face points the eye aspect ratio is measured on | Apache-2.0 (MediaPipe's model and the conversion) | Google MediaPipe Face Landmarker, converted to ONNX by QtMeshEditor: https://huggingface.co/fernandotonon/QtMeshEditor-facemesh-onnx |
-| CLIP ViT-B/32 image encoder, ONNX export (`model.onnx`, 351,686,194 bytes) | reserved for grouping by content (module 04) | MIT | OpenAI CLIP, exported by Qdrant: https://huggingface.co/Qdrant/clip-ViT-B-32-vision |
+| CLIP ViT-B/32 image encoder, ONNX export (`model.onnx`, 351,686,194 bytes) | optional: grouping near-duplicates and cutting scenes by content (module 04) | MIT | OpenAI CLIP, exported by Qdrant: https://huggingface.co/Qdrant/clip-ViT-B-32-vision |
 
 Runtime library, loaded at run time and not linked into any binary:
 

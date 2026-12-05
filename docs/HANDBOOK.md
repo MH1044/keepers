@@ -8,10 +8,11 @@ Keepers is pre-alpha. The build, the tests and the command line exist. `keepers 
 shoot: it lists every photo in a folder with its EXIF, a stable identity and a thumbnail.
 `keepers score` measures each photo's sharpness, motion blur, exposure and noise. `keepers faces`
 finds the faces in each photo and says whose eyes are closed, with the models `keepers models`
-downloads on request. Nothing culls yet. The chapters below are added as the roadmap
-(`ROADMAP.md`) progresses: bursts and near-duplicates (04), the automatic cull and its reasons
-(05), the review window (06), export to your editor (07), speed and hardware (08), the optional
-second opinion (09), learning your style (10), and installing (11).
+downloads on request. `keepers group` gathers bursts and near-duplicates into groups and cuts the
+shoot into scenes. Nothing culls yet. The chapters below are added as the roadmap (`ROADMAP.md`)
+progresses: the automatic cull and its reasons (05), the review window (06), export to your
+editor (07), speed and hardware (08), the optional second opinion (09), learning your style (10),
+and installing (11).
 
 ## The command line today
 
@@ -277,7 +278,8 @@ The models run on ONNX Runtime 1.32, a library that is not part of Keepers yet: 
 will bring it (module 11). Until then Keepers looks for it at the path in `ORT_DYLIB_PATH`, then
 in the models folder's `onnxruntime` folder, then next to the `keepers` program. From a copy of
 the source, `sh scripts/fetch-models.sh` downloads the face models and the library for Windows or
-Linux into `models/`, checking every checksum.
+Linux into `models/`, checking every checksum; `--group similarity` fetches the similarity model
+and `--group all` everything.
 
 ## Faces and eyes: `keepers faces`
 
@@ -345,6 +347,97 @@ Ctrl-C stops the face checks before the next frame and exits with 5 (`"message":
 checks were cancelled."`); the frames already checked are kept. When Keepers' own data cannot be
 read or written, the command exits with 1 and code `io` ("Face checks could not read or write
 Keepers' data: …"); a verified model that fails to run exits with 10 and code `model_failed`.
+
+## Group bursts and near-duplicates: `keepers group`
+
+`keepers group` scans the folder exactly as `keepers scan` does, then gathers the frames that show
+the same picture into groups, so that later only the best frame of each needs a look, and cuts
+the shoot into scenes:
+
+```sh
+keepers group tests/fixtures/gen/blur-ladder --data-dir keepers-data
+```
+
+```text
+Grouping by similarity is limited: the similarity model is not installed. Download it with `keepers models download --group similarity` for better groups.
+1 group, 0 singletons, 1 scene; grouped by hash only.
+```
+
+The six frames of the blur ladder are one scene at six blur levels, a second apart: one group.
+Two frames become a candidate pair when they are neighbours taken at most 2 seconds apart (a
+burst), or when their difference hashes, a 64-bit fingerprint of each picture's light and dark
+pattern, differ in at most 12 bits and they were taken at most 5 minutes apart (a near-duplicate,
+say the same pose shot again). A candidate is confirmed by the similarity model when it is
+installed: CLIP describes each frame as 512 numbers, and two frames whose descriptions point the
+same way (cosine 0.92 or more) are the same picture. Without the model Keepers confirms by the
+hash alone (at most 10 differing bits) and says so on stderr, as above; the `grouping` field says
+`clip` or `hash_only`. The similarity model is 351.7 MB, downloaded only when you ask with
+`keepers models download --group similarity`:
+
+```sh
+KEEPERS_MODELS_DIR=models keepers group tests/fixtures/gen/blur-ladder --data-dir keepers-data
+```
+
+```text
+1 group, 0 singletons, 1 scene; grouped by clip similarity.
+```
+
+Frames linked by confirmed pairs form a group; a single frame is never a group (a singleton). A
+group holds at most 40 frames: a longer run is cut at its longest pause (of equally long pauses,
+the one nearest the middle, so a burst shot at an even rate splits in halves), again until every
+part fits. A new scene starts after a pause of more than a minute, and with the similarity model also
+where two neighbouring frames look different (cosine under 0.75); frames without a capture time
+sort last and form the last scene.
+
+- `--strictness loose|normal|strict` (default `normal`) says how alike frames must be: a cosine
+  of 0.88, 0.92 or 0.95, or at most 14, 10 or 6 differing hash bits.
+- `--gap SECONDS` (0 to 60, default 2.0) is the longest pause inside a burst.
+- `--threads N` and `--progress jsonl` (a `group` stage) work as for `keepers score`. With the
+  similarity model at most two frames are described at once, since each copy of the model holds
+  about 350 MB.
+
+With `--json` the command prints the `keepers.groups/1` document, here shortened:
+
+```json
+{"schema":"keepers.groups/1","shoot_id":"7502ecf038c9937ffad9c13eed73eb0d","grouping":"hash_only",
+ "settings_hash":"8d543f4ea86421a4",
+ "frames":[{"index":0,"frame_id":"bb1ddf829a310b2411064a012e18bd9b","group":"g0001","rank":0,"scene":"s001"},
+  {"index":1,"frame_id":"d6e1bcceb8f367d413081e792b21dacd","group":"g0001","rank":1,"scene":"s001"}, …],
+ "groups":[{"id":"g0001","members":[0,1,2,3,4,5]}],
+ "scenes":[{"id":"s001","first":0,"last":5}],
+ "singletons":0,"errors":[],"summary":{"frames":6,"recomputed":6}}
+```
+
+Groups are numbered `g0001`, `g0002`, … in the order of their first frame, and scenes `s001`,
+`s002`, …; a frame in no group has `"group":null` and `"rank":null`. `rank` is the frame's place
+in its group by capture order for now; the automatic cull (module 05) will rank by quality.
+`settings_hash` identifies the mode, strictness, gap and group size the groups were made with, so
+`--strictness strict` gives another one.
+
+Each frame's hash and description are kept in the shoot's cache, so grouping the same folder
+again, with any strictness or gap, says `"recomputed":0` and takes a moment; the groups
+themselves are worked out afresh on every run. A frame whose embedded preview cannot be decoded
+is listed under `errors` with code `preview_decode_failed` ("…: the embedded preview could not be
+decoded; not grouped by similarity."), is in no group, still belongs to a scene by its time, and
+is tried again next time.
+
+Without the similarity model, or without the ONNX Runtime library, grouping still works and exits
+with 0. The other two lines on stderr are "Grouping by similarity is limited: model clip-vit-b32
+is damaged (checksum mismatch). Download it again with `keepers models download --group
+similarity`." and "Grouping by similarity is limited: the ONNX Runtime library was not found. Put
+it in the models folder or next to Keepers." The face models are not needed.
+
+A `--gap` out of range exits with 1:
+
+```json
+{"schema":"keepers.error/1","code":"usage","message":"--gap must be a number of seconds from 0 to 60, not '61'."}
+```
+
+Ctrl-C stops grouping before the next frame and exits with 5 (`"message":"Grouping was
+cancelled."`); the hashes and descriptions already computed are kept, and no groups are stored.
+When Keepers' own data cannot be read or written, the command exits with 1 and code `io`
+("Grouping could not read or write Keepers' data: …"); a verified similarity model that fails to
+run exits with 10 and code `model_failed` ("The similarity model failed to run: …").
 
 ## The window today
 

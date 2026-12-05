@@ -1,8 +1,8 @@
 //! Invariant 1 of `docs/ARCHITECTURE.md` §7, originals are read-only: the SHA-256, size and
 //! modification time of every generated fixture are unchanged after `scan`, a rescan, reading
-//! each frame's preview and working image, `score` and `faces` (each a first and a cached run),
-//! and no file appears beside them (module 01, acceptance test 15; module 02, acceptance test 15;
-//! module 03, acceptance test 16). Later
+//! each frame's preview and working image, `score`, `faces` and `group` (each a first and a
+//! cached run), and no file appears beside them (module 01, acceptance test 15; module 02,
+//! acceptance test 15; module 03, acceptance test 16; module 04, acceptance test 14). Later
 //! modules add their operations here (`docs/TESTING.md` §7).
 
 use std::collections::BTreeMap;
@@ -12,6 +12,7 @@ use std::time::SystemTime;
 
 use keepers_core::env::{CancelToken, Env, Timestamp};
 use keepers_core::faces;
+use keepers_core::group::{self, GroupSettings};
 use keepers_core::ingest::{self, ScanError, ScanOptions, ScanResult, ShootCache};
 use keepers_core::models::{self, Models};
 use keepers_core::paths::DataDir;
@@ -31,6 +32,9 @@ const SETS: [&str; 8] = [
     "dof",
 ];
 
+/// The module 04 sets, which are scanned and grouped (module 04, acceptance test 14).
+const GROUP_SETS: [&str; 2] = ["bursts", "long-burst"];
+
 fn repository_root() -> PathBuf {
     let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     while !dir.join("docs").join("TESTING.md").is_file() {
@@ -45,7 +49,7 @@ fn repository_root() -> PathBuf {
 /// `tests/fixtures/gen`, or a failure that says how to generate it.
 fn gen_root() -> PathBuf {
     let generated = repository_root().join("tests").join("fixtures").join("gen");
-    for set in SETS {
+    for set in SETS.iter().chain(&GROUP_SETS) {
         assert!(
             generated.join(set).join("truth.toml").is_file(),
             "tests/fixtures/gen/{set} is missing; run the fixture generator: \
@@ -140,10 +144,10 @@ fn score_all(cache: &ShootCache, frames: usize, root: &Path) {
     assert_eq!(summary.scored as usize, frames, "{}", root.display());
 }
 
-/// The face models of `KEEPERS_MODELS_DIR` (a relative value is read against the repository
-/// root) with the runtime of `ORT_DYLIB_PATH` or beside them; an empty variable counts as unset,
-/// as in `tests/support/faces_models.rs`. Without them the faces step checks nothing, which is
-/// still run: it must not touch an original either.
+/// The models of `KEEPERS_MODELS_DIR` (a relative value is read against the repository root)
+/// with the runtime of `ORT_DYLIB_PATH` or beside them; an empty variable counts as unset, as in
+/// `tests/support/faces_models.rs`. Without them the faces step checks nothing and the group step
+/// groups by hash only, and both are still run: they must not touch an original either.
 fn face_models() -> Models {
     let dir = match std::env::var_os("KEEPERS_MODELS_DIR").filter(|v| !v.is_empty()) {
         Some(value) if Path::new(&value).is_absolute() => PathBuf::from(value),
@@ -165,8 +169,30 @@ fn faces_all(cache: &mut ShootCache, models: &Models, root: &Path) {
     }
 }
 
-/// Scans a set twice, reads every frame's preview bytes and working image, scores it twice and
-/// looks for faces twice (a first run, then a cached one).
+/// Groups the shoot's frames with the default settings (by similarity when the model is
+/// installed, else by hash only); the run must not fail.
+fn group_all(cache: &mut ShootCache, models: &Models, root: &Path) {
+    let settings = GroupSettings::default();
+    if let Err(e) = group::group_shoot(cache, &settings, models, &NoProgress, &CancelToken::new()) {
+        panic!("{}: group failed: {e}", root.display());
+    }
+}
+
+/// Scans a set twice and groups it twice (a first run, then a cached one).
+fn exercise_group(root: &Path, data: &Path, models: &Models) -> usize {
+    let first = scan(root, data);
+    let again = scan(root, data);
+    assert_eq!(again.frames.len(), first.frames.len());
+    let mut cache = ShootCache::open(&DataDir::under(data), &first.shoot_id, &env())
+        .unwrap_or_else(|_| panic!("the cache of {} opens", root.display()));
+    group_all(&mut cache, models, root);
+    group_all(&mut cache, models, root);
+    drop(cache);
+    first.frames.len()
+}
+
+/// Scans a set twice, reads every frame's preview bytes and working image, scores it twice,
+/// looks for faces twice and groups it twice (each a first run, then a cached one).
 fn exercise(root: &Path, data: &Path, models: &Models) -> usize {
     let first = scan(root, data);
     let again = scan(root, data);
@@ -181,13 +207,16 @@ fn exercise(root: &Path, data: &Path, models: &Models) -> usize {
     score_all(&cache, first.frames.len(), root);
     faces_all(&mut cache, models, root);
     faces_all(&mut cache, models, root);
+    group_all(&mut cache, models, root);
+    group_all(&mut cache, models, root);
     drop(cache);
     first.frames.len()
 }
 
-/// Acceptance 15 (modules 01 and 02): SHA-256, size and mtime of every fixture file are
-/// unchanged after `scan` (and a rescan, reading previews and working images, `score` twice and
-/// `faces` twice), and no file is added or removed.
+/// Acceptance 15 (modules 01 and 02), 16 (module 03) and 14 (module 04): SHA-256, size and
+/// mtime of every fixture file are unchanged after `scan` (and a rescan, reading previews and
+/// working images, `score`, `faces` and `group` twice each; the module 04 sets are scanned and
+/// grouped twice), and no file is added or removed.
 #[test]
 fn acceptance_15_scan_leaves_every_original_untouched() {
     let generated = gen_root();
@@ -204,6 +233,11 @@ fn acceptance_15_scan_leaves_every_original_untouched() {
         frames += exercise(&generated.join(set), &tmp.path().join(set), &models);
     }
     assert!(frames >= 40, "{frames} frames scanned and scored");
+    let mut grouped = 0;
+    for set in GROUP_SETS {
+        grouped += exercise_group(&generated.join(set), &tmp.path().join(set), &models);
+    }
+    assert_eq!(grouped, 68, "the module 04 sets hold 18 and 50 frames");
     let after = snapshot(&generated);
     assert_eq!(
         before.keys().collect::<Vec<_>>(),

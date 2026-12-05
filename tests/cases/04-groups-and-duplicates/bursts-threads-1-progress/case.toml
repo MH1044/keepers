@@ -1,0 +1,8 @@
+description = "Scope 9 and Design notes Computing: group of gen/bursts --json --threads 1 --progress jsonl prints the same document as the bursts case (results do not depend on the thread count; progress goes to stderr only)"
+fixture = "gen/bursts"
+args = ["group", "{fixture}", "--json", "--threads", "1", "--progress", "jsonl", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+# {tmp}/models does not exist: hash-only mode.
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# expected.json: the bursts case's document (see its case.toml for where each value comes from).

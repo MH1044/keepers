@@ -3,11 +3,13 @@
 
 pub mod blur;
 pub mod blur_ladder;
+pub mod bursts;
 pub mod containers;
 pub mod dof;
 pub mod exif_sets;
 pub mod exif_writer;
 pub mod exposure_sets;
+pub mod long_burst;
 pub mod motion;
 pub mod pairs;
 pub mod scene;

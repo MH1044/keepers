@@ -1,0 +1,15 @@
+description = "Design notes CLI: --gap 0 is in range; with no time candidate left, every burst is still grouped through its hash candidates (copies of one scene within 300 s), and the settings hash carries burst_gap_s 0.0"
+fixture = "gen/bursts"
+args = ["group", "{fixture}", "--json", "--gap", "0", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+# {tmp}/models does not exist: hash-only mode.
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# With burst_gap_s 0 no adjacent pair is a time candidate (every gap in truth.toml is at least
+# 200 ms). Scope 3's hash candidates do not depend on the gap: every pair of copies of one scene
+# is at most 300 s apart and within 12 bits (the generator's own test measures at most 3), and is
+# confirmed under normal strictness, so the groups and scenes are those of the bursts case; frame
+# ids and the shoot id from tests/fixtures/gen/bursts/truth.toml.
+# settings_hash: sha256sum of
+# {"burst_gap_s":0.0,"grouping":"hash_only","max_group":40,"strictness":"normal"} (serde_json
+# writes the f64 0 as 0.0), first 16 hex digits: 1421feebcb4ae93d.

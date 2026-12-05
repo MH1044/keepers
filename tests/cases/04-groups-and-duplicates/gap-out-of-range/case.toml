@@ -1,0 +1,9 @@
+description = "Acceptance 18: --gap 61 is outside 0 to 60 seconds; group exits 1 with code usage and the message of the Design notes (CLI)"
+fixture = "gen/bursts"
+args = ["group", "{fixture}", "--json", "--gap", "61", "--data-dir", "{tmp}"]
+exit_code = 1
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# expected.json: Design notes "CLI", "--gap must be a number of seconds from 0 to 60, not
+# '{value}'." with the value as given, in the keepers.error/1 document of docs/ARCHITECTURE.md §5
+# (usage errors exit 1).

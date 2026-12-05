@@ -31,8 +31,8 @@ that decides anything lives in the core. This file is capped at five pages; modu
 Models (ADR-0004, rows in `THIRD_PARTY.md`): **YuNet** face detector from OpenCV Zoo (the folder's
 README says "All files in this directory are licensed under MIT License"); **MediaPipe Face Mesh V2**
 landmark model as ONNX (Apache-2.0 upstream; the QtMeshEditor conversion is Apache-2.0, recorded at 03);
-**CLIP ViT-B/32** image encoder as ONNX (MIT upstream; the export is chosen at 04). Never InsightFace
-or any `-NC` weights.
+**CLIP ViT-B/32** image encoder as ONNX (MIT upstream; Qdrant's fp32 export of the vision tower, MIT,
+pinned at 04). Never InsightFace or any `-NC` weights.
 
 ## 2. Repository layout
 
@@ -41,11 +41,11 @@ or any `-NC` weights.
     crates/keepers-core/        the library; nothing here knows about Tauri or the terminal
       src/env.rs                injected Clock and cancellation token
       src/ingest/               scan, identity, tiff.rs, bmff.rs, raf.rs, jpeg.rs, exif.rs, preview.rs, thumbs.rs
-      src/cache/                schema.sql, index.sql, scores.rs, faces.rs, open/rebuild
+      src/cache/                schema.sql, index.sql, scores.rs, faces.rs, groups.rs, open/rebuild
       src/score/                luma.rs, sharpness.rs, motion.rs, exposure.rs, noise.rs, working.rs, registry.rs
       src/models/               registry.rs, download.rs, session.rs; registry/models.toml (compiled in)
       src/faces/                yunet.rs, nms.rs, crop.rs, landmarks.rs, eyes.rs
-      src/group/                dhash.rs, clip.rs, components.rs, scenes.rs
+      src/group/                dhash.rs, clip.rs, candidates.rs, components.rs, scenes.rs
       src/rank/                 settings.rs, composite.rs, cull.rs, reasons.rs
       src/journal/              event.rs, append.rs, replay.rs
       src/export/               plan.rs, xmp_write.rs, xmp_merge.rs, targets.rs, copy.rs, undo.rs
@@ -117,7 +117,7 @@ new `shoot_id` = first 16 bytes hex of SHA-256 over `"keepers-shoot-v1\n"` and t
 joined by `\n`. Renaming the folder or adding a card keeps the id. Frame **index** = position in the
 sort by (`capture_ms`, nulls last; primary relative path, bytewise).
 
-**cache.sqlite** (`PRAGMA user_version = 3` from module 03; any mismatch deletes and rebuilds the cache):
+**cache.sqlite** (`PRAGMA user_version = 4` from module 04; any mismatch deletes and rebuilds the cache):
 
 ```sql
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);   -- shoot_id, root, app_version
@@ -159,6 +159,10 @@ CREATE TABLE cull (frame_id TEXT PRIMARY KEY, settings_hash TEXT NOT NULL, compo
 Scorer values (JSON in `scores.value`): `sharpness@1` `{"lap_var","tile_max","tenengrad"}`;
 `motion@1` `{"anisotropy","angle_deg"}`; `exposure@1` `{"mean_luma","clip_high_pct","crush_low_pct","flags":[]}`;
 `noise@1` `{"sigma"}`; `faces@1` `{"checked","count","judged","closed","uncertain","too_small","max_face_sharpness"}`.
+`hashes.dhash` holds the 64 bits of `dhash@1` as a signed integer; `embeddings.model` is
+`<id>@<first 16 hex digits of the registry sha256>`, so another export never reuses a stored vector.
+A rescan keeps a frame's scores, faces, hash and embedding while its preview and orientation are
+unchanged, and deletes every `groups`, `group_members` and `scenes` row (grouping recomputes them).
 
 **index.sqlite**: `shoots(shoot_id TEXT PRIMARY KEY, display_name TEXT NOT NULL, root_path TEXT,
 first_seen TEXT NOT NULL, last_opened TEXT NOT NULL, frame_count INTEGER NOT NULL)` and
@@ -375,7 +379,7 @@ keys or balances. Every network request the app can make, and nothing else (`SEC
 | 0001 Stack | Tauri 2 + Rust core + CLI + React | Accepted | Electron (memory with thousands of thumbnails); Python sidecar (install size, start-up) |
 | 0002 Licence | MIT OR Apache-2.0 | Accepted | copyleft (limits embedding in studio tools) |
 | 0003 Storage | derived SQLite cache + append-only journal; originals never written; sidecars only on Export | Accepted | one database for everything (a cache bug could lose decisions) |
-| 0004 Model set | YuNet, MediaPipe landmarks + EAR, CLIP ViT-B/32; no aesthetic model in v1 | Proposed until 03 and 04 | InsightFace (non-commercial weights); an eye classifier (needs a licensed training set: maintainer decides) |
+| 0004 Model set | YuNet, MediaPipe landmarks + EAR, CLIP ViT-B/32; no aesthetic model in v1 | Accepted | InsightFace (non-commercial weights); an eye classifier (needs a licensed training set: maintainer decides) |
 | 0005 Sidecars per editor | naming, rating, label and reject mapping, merge rules (module 07) | Proposed until 07 | writing into JPEG/DNG files (out of v1) |
 | 0006 Identity | content fingerprints for files, frames and shoots | Accepted | path-based ids (break on rename); full-file hashes (too slow for 6,000 RAW files) |
 | 0007 Second-opinion route | chat completions image parts on `publik-balanced`; Gemini `publik-vision` if the probe says so | Proposed until 09 | automatic dialect switching at run time (a retry can charge twice) |

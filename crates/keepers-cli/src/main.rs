@@ -15,6 +15,7 @@ use serde::Serialize;
 
 mod commands {
     pub mod faces;
+    pub mod group;
     pub mod models;
     pub mod scan;
     pub mod score;
@@ -56,6 +57,9 @@ enum Command {
 
     /// Find the faces in every photo of a folder and say whose eyes are closed
     Faces(commands::faces::FacesArgs),
+
+    /// Group bursts and near-duplicates in a folder and cut the shoot into scenes
+    Group(commands::group::GroupArgs),
 
     /// Any command this version does not know.
     #[command(external_subcommand)]
@@ -206,6 +210,7 @@ fn run_with(argv: &[OsString], fixed_clock: Option<&str>, process: &Process<'_>)
         Some(Command::Score(args)) => finish(commands::score::run(&args, json, &ctx)),
         Some(Command::Models(args)) => finish(commands::models::run(&args, json, &ctx)),
         Some(Command::Faces(args)) => finish(commands::faces::run(&args, json, &ctx)),
+        Some(Command::Group(args)) => finish(commands::group::run(&args, json, &ctx)),
         Some(Command::Unknown(args)) => {
             let name = args
                 .first()
@@ -481,5 +486,67 @@ mod tests {
         assert_eq!(out.exit, ExitCode::Usage);
         let help = run(&argv(&["--help"]), None);
         assert!(help.stdout.contains("models") && help.stdout.contains("faces"));
+    }
+
+    #[test]
+    fn group_is_wired_with_its_flags() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = tmp.path().to_string_lossy().into_owned();
+        let out = run(
+            &argv(&[
+                "group",
+                "no-such-folder",
+                "--json",
+                "--data-dir",
+                &data,
+                "--strictness",
+                "strict",
+                "--gap",
+                "0.5",
+                "--threads",
+                "2",
+                "--progress",
+                "jsonl",
+            ]),
+            None,
+        );
+        assert_eq!(out.exit, ExitCode::Usage);
+        assert_eq!(
+            out.stdout,
+            "{\"schema\":\"keepers.error/1\",\"code\":\"not_a_folder\",\"message\":\"Not a folder: no-such-folder\"}\n"
+        );
+        // A negative gap is a value, not a flag, and gets the gap's own message.
+        for gap in ["-1", "61", "soon"] {
+            let out = run(
+                &argv(&["group", ".", "--gap", gap, "--json", "--data-dir", &data]),
+                None,
+            );
+            assert_eq!(out.exit, ExitCode::Usage, "{gap}");
+            assert_eq!(
+                out.stdout,
+                format!(
+                    "{{\"schema\":\"keepers.error/1\",\"code\":\"usage\",\"message\":\"--gap must be a number of seconds from 0 to 60, not '{gap}'.\"}}\n"
+                )
+            );
+        }
+        let out = run(
+            &argv(&["group", ".", "--gap", "61", "--data-dir", &data]),
+            None,
+        );
+        assert_eq!(
+            out.stderr,
+            "error: --gap must be a number of seconds from 0 to 60, not '61'.\n"
+        );
+        for bad in [
+            vec!["group", ".", "--strictness", "fussy", "--json"],
+            vec!["group", ".", "--threads", "two", "--json"],
+            vec!["group", "--json"],
+        ] {
+            let out = run(&argv(&bad), None);
+            assert_eq!(out.exit, ExitCode::Usage, "{bad:?}");
+            assert!(out.stdout.contains("\"code\":\"usage\""), "{bad:?}");
+        }
+        let help = run(&argv(&["--help"]), None);
+        assert!(help.stdout.contains("group"));
     }
 }

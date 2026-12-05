@@ -1,9 +1,9 @@
 //! Models (`docs/modules/03-faces-and-eyes.md`): the compiled-in registry, downloads verified by
-//! SHA-256, and the ONNX Runtime sessions the face checks run on.
+//! SHA-256, and the ONNX Runtime sessions the face checks and grouping by similarity run on.
 //!
 //! Nothing downloads without a command, and a model is used only after its checksum matched the
 //! registry. Without the face models (or the runtime) everything else still works and faces are
-//! reported as not checked.
+//! reported as not checked; without the similarity model grouping uses hashes only.
 
 mod download;
 mod registry;
@@ -18,9 +18,9 @@ pub use download::{
     HttpError, HttpGet, HttpResponse, ModelStatus, UreqHttp, download, status, verify,
 };
 pub use registry::{Group, ModelEntry, ModelInput, Registry, RegistryError, RuntimeEntry, Task};
-pub use session::{FacesAvailability, Models, runtime_library_name};
+pub use session::{FacesAvailability, Models, SimilarityAvailability, runtime_library_name};
 
-pub(crate) use session::{FaceSessions, SessionPool};
+pub(crate) use session::{FaceSessions, SessionPool, embedding_model_key};
 
 /// The schema name of the models document.
 pub const MODELS_SCHEMA: &str = "keepers.models/1";

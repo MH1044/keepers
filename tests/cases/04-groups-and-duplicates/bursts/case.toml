@@ -1,0 +1,26 @@
+description = "Acceptance 3: group of gen/bursts --json with no similarity model groups in hash-only mode exactly bursts A (0-4), B (5-7), C (8-11) and the near-duplicate pair (16, 17); the four distinct scenes 12-15 have group and rank null; scenes s001 = 0-16 and s002 = 17; the settings hash of the defaults; exit 0 (the stderr line is checked by the CLI test)"
+fixture = "gen/bursts"
+args = ["group", "{fixture}", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+# {tmp}/models is the default models folder of the case's fresh data folder; it does not exist,
+# so the similarity model is missing and the run is hash-only.
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# Where each expected value comes from:
+# - shoot_id and every frame_id: tests/fixtures/gen/bursts/truth.toml (computed there from the
+#   identities of docs/ARCHITECTURE.md §4 over the written bytes). Indexes follow capture time,
+#   which follows the file names.
+# - groups, ranks, singletons and scenes: Scope 3 to 7 applied by hand to the timeline in
+#   truth.toml. Time candidates (adjacent, at most 2 s apart) are the pairs inside each burst
+#   (0.2 s apart); every gap between bursts and singletons is 9.2 s or more. Hash candidates
+#   (Hamming distance at most 12, at most 300 s apart) are the pairs of copies of one scene: the
+#   generator's own test measures copies of one scene within 3 bits of each other and distinct
+#   scenes at least 22 apart (Scope 1 transcribed). Under normal strictness (at most 10) every
+#   candidate is confirmed, so the components are {0-4}, {5-7}, {8-11} and {16, 17} (200 s
+#   apart, through the hash candidate). Ids g0001 ... in order of the first member; rank is the
+#   position in the group. The only gap over 60 s is 16 -> 17 (200 s), so s001 = 0-16 and
+#   s002 = 17.
+# - settings_hash: Scope 8 states 8d543f4ea86421a4 for the defaults in hash-only mode; sha256sum
+#   of {"burst_gap_s":2.0,"grouping":"hash_only","max_group":40,"strictness":"normal"} gives the
+#   same first 16 hex digits.
+# - summary: 18 frames, all hashed by this first run.

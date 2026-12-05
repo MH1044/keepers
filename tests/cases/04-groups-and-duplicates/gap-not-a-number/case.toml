@@ -1,0 +1,8 @@
+description = "Design notes CLI: --gap two is not a number; group exits 1 with code usage and the same message, naming the value as given"
+fixture = "gen/bursts"
+args = ["group", "{fixture}", "--json", "--gap", "two", "--data-dir", "{tmp}"]
+exit_code = 1
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# expected.json: Design notes "CLI" ("anything else exits 1 with code usage and ..."), the value
+# as given.

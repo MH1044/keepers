@@ -1,0 +1,5 @@
+description = "Acceptance 18 (CLI): without --json, group of gen/bursts exits 0 (the summary line '4 groups, 4 singletons, 2 scenes; grouped by hash only.' is checked by the CLI test, since the harness compares JSON only)"
+fixture = "gen/bursts"
+args = ["group", "{fixture}", "--data-dir", "{tmp}"]
+exit_code = 0
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }

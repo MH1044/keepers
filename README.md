@@ -8,9 +8,10 @@ never written.
 **Status: pre-alpha.** The repository, build, tests and continuous integration exist;
 `keepers scan` lists every photo in a folder with its EXIF, a stable identity and a thumbnail
 taken from the preview embedded in the file, `keepers score` measures the sharpness, motion
-blur, exposure and noise of each one, and `keepers faces` finds the faces in each and says whose
-eyes are closed, with models downloaded on request by `keepers models` (modules 00 to 03 of 12).
-Nothing culls yet. `docs/ROADMAP.md` lists what comes next and in which order.
+blur, exposure and noise of each one, `keepers faces` finds the faces in each and says whose
+eyes are closed, with models downloaded on request by `keepers models`, and `keepers group`
+gathers bursts and near-duplicates into groups and cuts the shoot into scenes (modules 00 to 04
+of 12). Nothing culls yet. `docs/ROADMAP.md` lists what comes next and in which order.
 
 ## What it replaces
 
@@ -85,7 +86,19 @@ KEEPERS_MODELS_DIR=models cargo run -q -p keepers-cli -- faces tests/fixtures/cc
 prints `11 of 11 frames checked for faces, 11 recomputed; 0 errors.`; add `--json` for the
 `keepers.faces/1` document with every face, its sharpness and its eye state. Without the models
 every frame says `faces not checked` and one line on stderr says why. `keepers models list`
-shows what is installed. `docs/HANDBOOK.md` explains the options and the output.
+shows what is installed.
+
+To group bursts and near-duplicates and cut the shoot into scenes:
+
+```sh
+cargo run -q -p keepers-cli -- group tests/fixtures/gen/blur-ladder --data-dir target/keepers-data
+```
+
+prints `1 group, 0 singletons, 1 scene; grouped by hash only.`, after one line on stderr saying
+that the optional similarity model is not installed. With it (351.7 MB: `sh scripts/fetch-models.sh
+--group similarity`, then `KEEPERS_MODELS_DIR=models` as above) frames are compared by content
+and the line ends `grouped by clip similarity.`; add `--json` for the `keepers.groups/1` document.
+`docs/HANDBOOK.md` explains the options and the output.
 
 The desktop window (a title and the version, for now):
 

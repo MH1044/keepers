@@ -1,8 +1,8 @@
 # ADR-0004: YuNet, MediaPipe face landmarks with the eye aspect ratio, CLIP ViT-B/32; no aesthetic model in v1
 
-- **Status:** Proposed until module 04 (the face models, the landmark conversion's licence and
-  the runtime were settled at 03, see "Settled at module 03"; the CLIP export is chosen at 04)
-- **Date:** 2026-10-27; updated 2026-12-03 (module 03)
+- **Status:** Accepted (the face models, the landmark conversion's licence and the runtime were
+  settled at 03, the CLIP export at 04; see "Settled at module 03" and "Settled at module 04")
+- **Date:** 2026-10-27; updated 2026-12-03 (module 03) and 2026-12-05 (module 04)
 
 ## Context
 
@@ -68,6 +68,23 @@ face models everything else still works and the app says faces were not checked.
   switched off.
 - **Downloads**: `ureq` with rustls and the operating system's root certificates, only on the
   user's command, to a part file that is resumed, hashed and only then renamed into place.
+
+## Settled at module 04
+
+- **Similarity model**: OpenAI CLIP ViT-B/32's vision tower with its projection, as the ONNX
+  export published by Qdrant on Hugging Face (MIT, pinned to revision `e0c24ed0`, fp32,
+  351,686,194 bytes), input `pixel_values`, output `image_embeds`. The working image is
+  preprocessed as CLIP was trained (bicubic resize of the shorter side to 224, centre crop, CLIP's
+  per-channel mean and standard deviation) and the 512 values are L2-normalised before they are
+  stored. It is optional: without it grouping runs on capture times and dHash alone and says so.
+- **Quantised export rejected**: the dynamically quantised vision tower published with
+  `Xenova/clip-vit-base-patch32` (MIT, 89,117,001 bytes) was compared on the generated bursts.
+  Its pairwise cosines differed from the fp32 export's by up to 0.033, above the 0.01 the module
+  allowed, because the grouping thresholds are 0.03 to 0.04 apart. It was faster and a quarter of
+  the size, so module 08 may weigh speed again.
+- **Memory**: each CLIP session holds the weights (about 350 MB), so at most two frames are
+  embedded at once; every session runs one intra-op and one inter-op thread, so embeddings do not
+  depend on the thread count.
 
 ## Alternatives considered
 

@@ -1,0 +1,16 @@
+description = "Acceptance 9: group of gen/bursts --json --strictness loose in hash-only mode gives the same groups and scenes as the defaults and another settings hash"
+fixture = "gen/bursts"
+args = ["group", "{fixture}", "--json", "--strictness", "loose", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+# {tmp}/models does not exist: hash-only mode.
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# Loose confirms a candidate at a Hamming distance of at most 14 (Scope 4). Candidates do not
+# depend on strictness: the time candidates lie inside the bursts and the hash candidates (at
+# most 12) are the copies of one scene, since distinct scenes lie at least 22 bits apart
+# (measured by the generator's own test with Scope 1 transcribed). So the confirmed pairs, the
+# groups and the scenes are those of the bursts case; frame ids and the shoot id from
+# tests/fixtures/gen/bursts/truth.toml.
+# settings_hash: sha256sum of
+# {"burst_gap_s":2.0,"grouping":"hash_only","max_group":40,"strictness":"loose"}, first 16 hex
+# digits: bbf23f4b6c1c994c.
