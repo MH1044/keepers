@@ -451,7 +451,8 @@ DOM hooks for the smoke test: the status bar element has `data-testid="status-ba
 - The smoke test speaks the W3C WebDriver protocol to `tauri-driver` with Node's own `fetch`, so it
   needs no npm package: it starts `tauri-driver`, creates a session whose `tauri:options.application`
   is the debug binary (`KEEPERS_APP`, default `target/debug/keepers-app`), sets `KEEPERS_E2E_OPEN`
-  and a fresh `KEEPERS_DATA_DIR` for it, reads `[data-testid="status-bar"]`, sends the key through
+  and a fresh `KEEPERS_DATA_DIR` for it with `TAURI_WEBVIEW_AUTOMATION=true` (without it the webview
+  refuses automation and the session never starts), reads `[data-testid="status-bar"]`, sends the key through
   the actions endpoint, and counts the `"type":"flag"` lines of the only journal under
   `decisions/`. The CI job installs WebKitWebDriver (`webkitgtk-webdriver`, or `webkit2gtk-driver`
   on older images) and `xvfb` beside Tauri's prerequisites, installs `tauri-driver` with

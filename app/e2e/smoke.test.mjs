@@ -36,13 +36,14 @@ function fail(message) {
   throw new SmokeFailure(message)
 }
 
-// One WebDriver request; the W3C `value` of the answer, or an error naming the request.
-async function webdriver(method, path, body) {
+// One WebDriver request; the W3C `value` of the answer, or an error naming the request. Creating
+// the session starts the app, which takes longer than any other request.
+async function webdriver(method, path, body, timeoutMs = 30_000) {
   const response = await fetch(`${DRIVER}${path}`, {
     method,
     headers: body === undefined ? {} : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(timeoutMs),
   })
   const text = await response.text()
   let parsed
@@ -153,7 +154,14 @@ async function main() {
 
   const data = mkdtempSync(join(tmpdir(), 'keepers-e2e-'))
   const driver = spawn(DRIVER_BIN, [], {
-    env: { ...process.env, KEEPERS_E2E_OPEN: FIXTURE, KEEPERS_DATA_DIR: data },
+    // The webview accepts WebDriver automation only with TAURI_WEBVIEW_AUTOMATION=true; the app
+    // inherits it, with the two variables of Keepers, through tauri-driver and WebKitWebDriver.
+    env: {
+      ...process.env,
+      TAURI_WEBVIEW_AUTOMATION: 'true',
+      KEEPERS_E2E_OPEN: FIXTURE,
+      KEEPERS_DATA_DIR: data,
+    },
     stdio: ['ignore', 'inherit', 'inherit'],
   })
   let driverError = null
@@ -168,9 +176,14 @@ async function main() {
       await webdriver('GET', '/status')
       return true
     })
-    const created = await webdriver('POST', '/session', {
-      capabilities: { alwaysMatch: { 'tauri:options': { application: APP } } },
-    })
+    const created = await webdriver(
+      'POST',
+      '/session',
+      {
+        capabilities: { alwaysMatch: { 'tauri:options': { application: APP } } },
+      },
+      120_000,
+    )
     session = created?.sessionId
     if (!session) fail(`no session id in the answer to POST /session: ${JSON.stringify(created)}`)
     await smoke(session, data)
