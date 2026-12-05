@@ -816,7 +816,10 @@ fn acceptance_5_8_9_12_analysis_pages_groups_and_culls_wedding_mini() {
 
     let done = host.wait(&job);
     assert_shape(&samples, "JobDone", &done);
-    assert_eq!(done, json!({"job_id": job, "ok": true, "error": null}));
+    assert_eq!(
+        done,
+        json!({"job_id": job, "ok": true, "error": null, "export": null})
+    );
     assert_eq!(
         host.events_of(JOB_DONE, &job).len(),
         1,

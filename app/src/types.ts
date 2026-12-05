@@ -218,11 +218,87 @@ export interface ProgressEvent {
   total: number
 }
 
-/** The `keepers://job-done` event. */
+/** The `keepers://job-done` event; `export` is the report of an export job, else null. */
 export interface JobDone {
   job_id: string
   ok: boolean
   error: ApiError | null
+  export: ExportReport | null
+}
+
+export type ExportTarget = 'lightroom' | 'captureone' | 'darktable'
+export type ExportSelection = 'picks' | 'picks-and-rejects' | 'all' | `stars:${number}`
+
+/** The options of `export_plan` (an argument type): every key always present; `reject_as` and
+ * `sidecars` null take the editor's and the transfer's defaults. */
+export interface ExportOptions {
+  target: ExportTarget
+  selection: ExportSelection
+  unrated_pick_stars: number
+  reject_as: 'rating' | 'red' | 'none' | null
+  copy_to: string | null
+  move_to: string | null
+  rejects_to: string | null
+  sidecars: 'source' | 'destination' | 'both' | null
+}
+
+/** A frame the plan writes nothing for: `embedded_only`, `sidecar_name_conflict` or
+ * `sidecar_unreadable`. */
+export interface ExportConflict {
+  path: string
+  code: string
+  message: string
+}
+
+/** What an export would do: `export_plan`'s result. */
+export interface ExportPlan {
+  plan_id: string
+  target: ExportTarget
+  selection: ExportSelection
+  frames: number
+  sidecars_new: number
+  sidecars_merged: number
+  backups: number
+  embedded_only: number
+  conflicts: ExportConflict[]
+  copies: number
+  moves: number
+  bytes: number
+  destination: string | null
+  summary: string
+}
+
+export interface ExportSkip {
+  path: string
+  code: string
+}
+
+export interface ExportFileError {
+  path: string
+  code: string
+  message: string
+}
+
+/** What an export did: the `export` of its job-done event. */
+export interface ExportReport {
+  export_id: string
+  written: number
+  merged: number
+  backed_up: number
+  copied: number
+  moved: number
+  skipped: ExportSkip[]
+  errors: ExportFileError[]
+  cancelled: boolean
+}
+
+/** What `export_undo` did. */
+export interface UndoReport {
+  export_id: string
+  restored: number
+  removed: number
+  moved_back: number
+  errors: ExportFileError[]
 }
 
 /** The `frames_page` filter: an absent key does not filter. */
@@ -364,5 +440,36 @@ export const TYPE_KEYS: Record<string, readonly string[]> = {
   ]),
   JobStarted: keysOf<JobStarted>()(['job_id']),
   ProgressEvent: keysOf<ProgressEvent>()(['job_id', 'stage', 'done', 'total']),
-  JobDone: keysOf<JobDone>()(['job_id', 'ok', 'error']),
+  JobDone: keysOf<JobDone>()(['job_id', 'ok', 'error', 'export']),
+  ExportPlan: keysOf<ExportPlan>()([
+    'plan_id',
+    'target',
+    'selection',
+    'frames',
+    'sidecars_new',
+    'sidecars_merged',
+    'backups',
+    'embedded_only',
+    'conflicts',
+    'copies',
+    'moves',
+    'bytes',
+    'destination',
+    'summary',
+  ]),
+  ExportConflict: keysOf<ExportConflict>()(['path', 'code', 'message']),
+  ExportReport: keysOf<ExportReport>()([
+    'export_id',
+    'written',
+    'merged',
+    'backed_up',
+    'copied',
+    'moved',
+    'skipped',
+    'errors',
+    'cancelled',
+  ]),
+  ExportSkip: keysOf<ExportSkip>()(['path', 'code']),
+  ExportFileError: keysOf<ExportFileError>()(['path', 'code', 'message']),
+  UndoReport: keysOf<UndoReport>()(['export_id', 'restored', 'removed', 'moved_back', 'errors']),
 }

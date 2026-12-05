@@ -104,7 +104,7 @@ the data root at `D` and the cache root at `D/cache` (all tests do this).
     data/models/<id>/<file>          model weights, SHA-256 verified             re-downloadable
     data/models/<id>/verified.json   {sha256, size_bytes, mtime_ns} of the last match  derived
     data/models/onnxruntime/         the ONNX Runtime library (until installers bring it, 11)
-    data/exports/<shoot>/<export>.jsonl, data/backups/<shoot>/<export>/…         export undo log, prior sidecars
+    data/exports/<shoot>/<export>.jsonl, data/backups/<shoot>/<export>/<seq>-<name>  export log, prior sidecars
     data/secrets.json (0600), data/publik-status.json, data/ai-cache/*.sqlite    module 09
     data/style/model.json            module 10                                   derived
     data/logs/keepers.log            3 × 1 MB rotation, no content               local only
@@ -261,7 +261,7 @@ errors with `--strict`, 3 setup needed, 4 needs credit, 5 cancelled, 6 export co
 | `keepers group <dir>` | `keepers.groups/1` groups, scenes, grouping mode | 04 |
 | `keepers cull <dir>` / `keepers analyse <dir>` | `keepers.cull/1` components, composite, auto, decision, reasons | 05 |
 | `keepers decide <dir> --frame <i\|id> …`, `keepers undo\|redo <dir>` | `keepers.decide/1` changed frames | 05 |
-| `keepers export <dir> --target … [--dry-run]`, `keepers export undo <id>` | `keepers.export.plan/1`, `keepers.export.report/1` | 07 |
+| `keepers export <dir> --target … [--dry-run]`, `keepers export undo <id>`, `keepers export list <dir>` | `keepers.export.plan/1`, `keepers.export.report/1`, `keepers.export.undo/1`, `keepers.export.list/1` | 07 |
 | `keepers gates …` | `keepers.gates/1` aggregates only | 08 |
 | `keepers second-opinion <dir> --group <g> [--dry-run]` | `keepers.second_opinion.plan/1`, `keepers.second_opinion/1` | 09 |
 | `keepers style fit\|show\|reset` | `keepers.style/1` | 10 |
@@ -294,7 +294,7 @@ result shapes and messages are in `docs/modules/06-culling-ui.md`):
 | `decision_undo` / `decision_redo` | `{shoot_id}` | `ChangedFrame[]` | `nothing_to_undo`, `nothing_to_redo` |
 | `cull_get` / `cull_set` | `{shoot_id}` / `{shoot_id, settings}` | `CullSettings` / `{settings, summary: CullSummary, changed}` | `not_ready`, `invalid_argument` |
 | `models_status` / `models_download` | / `{ids}` | `ModelStatus[]` / `{job_id}` (failures such as `offline` and `checksum_mismatch` end the job) | `invalid_argument`, `job_running` |
-| `export_plan` / `export_run` / `export_undo` | `{shoot_id, options}` / `{plan_id}` / `{export_id}` | `ExportPlan` / `{job_id}` / `ExportReport` | `destination_inside_source`, `plan_stale`, `undo_conflict` |
+| `export_plan` / `export_run` / `export_undo` | `{shoot_id, options}` / `{plan_id}` / `{export_id}` | `ExportPlan` / `{job_id}` (job-done carries `export`: the `ExportReport`) / `UndoReport` | `not_ready`, `destination_inside_source`, `not_enough_space`, `target_is_original`, `plan_stale`, `not_found`, `already_undone` |
 | `settings_get` / `settings_set` | / `{settings}` | `Settings` | `invalid_argument` |
 | `ai_status` | | `AiStatus` | |
 | `ai_enable` | `{provider: "publik"\|"own"\|"local", permission_confirmed: bool}` (publik provisions if no credential) | `AiStatus` | `permission_required` (publik or own without it), `no_app_token`, `provision_failed {message}`, `own_key_missing`, `local_unreachable`, `local_no_vision_model` |
@@ -318,8 +318,8 @@ week_used_micros, week_budget_micros, week_resets_at}, own: {configured, base_ur
 `add_credit_url` or, after a 402, `top_up_url`).
 
 Events: `keepers://progress` `{job_id, stage, done, total}`, `keepers://job-done` `{job_id, ok,
-error}` (`error` null when ok; the window then asks for what it needs; export (07) and the second
-opinion (09) add their own fields to it). Images reach the webview through the `keepers` URI scheme only: `thumb/<shoot>/<frame>`,
+error, export}` (`error` null when ok; `export` the export report of an export job, else null; the second
+opinion (09) adds its own fields). Images reach the webview through the `keepers` URI scheme only: `thumb/<shoot>/<frame>`,
 `preview/<shoot>/<frame>` (largest embedded preview; orientation in a response header), and
 `face/<shoot>/<frame>/<n>` (512 px crop).
 
@@ -386,7 +386,7 @@ keys or balances. Every network request the app can make, and nothing else (`SEC
 | 0002 Licence | MIT OR Apache-2.0 | Accepted | copyleft (limits embedding in studio tools) |
 | 0003 Storage | derived SQLite cache + append-only journal; originals never written; sidecars only on Export | Accepted | one database for everything (a cache bug could lose decisions) |
 | 0004 Model set | YuNet, MediaPipe landmarks + EAR, CLIP ViT-B/32; no aesthetic model in v1 | Accepted | InsightFace (non-commercial weights); an eye classifier (needs a licensed training set: maintainer decides) |
-| 0005 Sidecars per editor | naming, rating, label and reject mapping, merge rules (module 07) | Proposed until 07 | writing into JPEG/DNG files (out of v1) |
+| 0005 Sidecars per editor | naming, rating, label and reject mapping, merge rules (module 07) | Accepted | writing into JPEG/DNG files (out of v1) |
 | 0006 Identity | content fingerprints for files, frames and shoots | Accepted | path-based ids (break on rename); full-file hashes (too slow for 6,000 RAW files) |
 | 0007 Second-opinion route | chat completions image parts on `publik-balanced`; Gemini `publik-vision` if the probe says so | Proposed until 09 | automatic dialect switching at run time (a retry can charge twice) |
 

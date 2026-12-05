@@ -1,0 +1,21 @@
+description = "Acceptance 4: frame 0 pick with the green label, exported for Capture One, gets IMG_0001.xmp equal to the Adobe template (the same bytes as lightroom-new); the report counts written 1"
+fixture = "gen/export"
+copy_fixture = true
+before = [
+  ["decide", "{fixture}", "--frame", "0", "--frame", "1", "--frame", "2", "--frame", "3", "--frame", "4", "--frame", "5", "--frame", "6", "--frame", "7", "--frame", "8", "--flag", "none", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "0", "--flag", "pick", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "0", "--label", "green", "--data-dir", "{tmp}"],
+]
+args = ["export", "{fixture}", "--target", "captureone", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# - expected/IMG_0001.xmp: the Adobe template of Scope 3 (rating 1 from unrated_pick_stars, label
+#   Green); Capture One reads <stem>.xmp beside the primary, one for a RAW + JPEG pair (Scope 1).
+# - expected.json: one new sidecar; export_id as in lightroom-new.
+
+[match]
+"/export_id" = '^[0-9a-f]{8}-\d{4}$'
+
+[files]
+"{fixture}/IMG_0001.xmp" = "expected/IMG_0001.xmp"

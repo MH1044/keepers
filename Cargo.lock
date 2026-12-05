@@ -2060,9 +2060,11 @@ dependencies = [
  "ignore",
  "image",
  "keepers-fixtures",
+ "libc",
  "libm",
  "ort",
  "proptest",
+ "quick-xml",
  "rayon",
  "regex",
  "rusqlite",
@@ -2077,6 +2079,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "ureq",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -8,7 +8,8 @@ import { TYPE_KEYS } from './types'
 
 const SAMPLES = samplesJson as unknown as Record<string, Record<string, unknown>>
 
-// The result types of docs/modules/06-culling-ui.md, "Result types".
+// The result types of docs/modules/06-culling-ui.md, "Result types", and those module 07 adds
+// (docs/modules/07-export.md, Window).
 const RESULT_TYPES = [
   'ApiError',
   'AppInfo',
@@ -34,6 +35,12 @@ const RESULT_TYPES = [
   'JobStarted',
   'ProgressEvent',
   'JobDone',
+  'ExportPlan',
+  'ExportConflict',
+  'ExportReport',
+  'ExportSkip',
+  'ExportFileError',
+  'UndoReport',
 ]
 
 // Objects nested in a sample, and the type each one is a sample of.
@@ -56,6 +63,10 @@ const NESTED: [string, (string | number)[], string][] = [
   ['CullUpdate', ['summary'], 'CullSummary'],
   ['Settings', ['cull_defaults'], 'CullSettings'],
   ['JobDone', ['error'], 'ApiError'],
+  ['ExportPlan', ['conflicts', 0], 'ExportConflict'],
+  ['ExportReport', ['skipped', 0], 'ExportSkip'],
+  ['ExportReport', ['errors', 0], 'ExportFileError'],
+  ['UndoReport', ['errors', 0], 'ExportFileError'],
 ]
 
 function sorted(keys: readonly string[]): string[] {
@@ -96,4 +107,18 @@ describe('result type samples', () => {
       expect(sorted(Object.keys(nested as object))).toEqual(sorted(TYPE_KEYS[inner]))
     })
   }
+
+  // docs/modules/07-export.md, Window: JobDone gains `export`, the ExportReport of an export
+  // job and null for every other job (the sample is an analysis or download job).
+  it('JobDone carries export, null outside an export job', () => {
+    expect(TYPE_KEYS.JobDone).toContain('export')
+    expect(SAMPLES.JobDone.export).toBeNull()
+  })
+
+  // The window receives the documents without their `schema` key.
+  it('the export documents have no schema key', () => {
+    for (const name of ['ExportPlan', 'ExportReport', 'UndoReport']) {
+      expect(TYPE_KEYS[name]).not.toContain('schema')
+    }
+  })
 })

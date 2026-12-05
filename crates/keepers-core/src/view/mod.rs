@@ -5,6 +5,7 @@
 //! on worker threads and forwards progress, and decides nothing.
 
 mod error;
+mod export;
 mod images;
 mod library;
 mod page;
@@ -17,6 +18,10 @@ use crate::env::Env;
 use crate::paths::DataDir;
 
 pub use error::{ApiError, JOB_RUNNING_MESSAGE, NOT_READY_MESSAGE};
+pub use export::{
+    ExportConflict, ExportFileError, ExportReport, ExportSkip, ExportSummary, PlanDocument,
+    RejectAs, Selection, SidecarPlace, Target, UndoReport, check_export_options,
+};
 pub use images::{FACE_CROP_SIZE, FrameImages, Image, ImageError, ImageKind, ImageRequest, is_id};
 pub use library::{
     check_model_ids, download_models, forget_shoot, models_status, recent_shoots, settings_get,
@@ -32,6 +37,7 @@ pub use types::{
     RecentShoot, ShootOpened, ShootStatus,
 };
 
+pub use crate::export::ExportOptions;
 pub use crate::ingest::Matched;
 pub use crate::journal::{FrameDecision, Label, Source};
 pub use crate::models::ModelStatus;

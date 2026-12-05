@@ -1,0 +1,21 @@
+description = "Acceptance 7: frame 6 pick, exported for Lightroom Classic: its sidecar IMG_0007.xmp is not well-formed, so it stays byte-identical and the report's skipped lists sidecar_unreadable for the frame's primary; exit 0"
+fixture = "gen/export"
+copy_fixture = true
+before = [
+  ["decide", "{fixture}", "--frame", "0", "--frame", "1", "--frame", "2", "--frame", "3", "--frame", "4", "--frame", "5", "--frame", "6", "--frame", "7", "--frame", "8", "--flag", "none", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "6", "--flag", "pick", "--data-dir", "{tmp}"],
+]
+args = ["export", "{fixture}", "--target", "lightroom", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# - expected/IMG_0007.xmp: the planted input (SIDECAR_BROKEN), unchanged: <x:xmpmeta is never
+#   closed, so merge rule 1 says Unreadable and the file is not touched.
+# - expected.json: nothing written; skipped holds the plan's conflict, {path: the frame's primary,
+#   code: sidecar_unreadable}. A skip is not an error, so the exit code is 0.
+
+[match]
+"/export_id" = '^[0-9a-f]{8}-\d{4}$'
+
+[files]
+"{fixture}/IMG_0007.xmp" = "expected/IMG_0007.xmp"

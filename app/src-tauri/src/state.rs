@@ -1,4 +1,5 @@
-//! The app's state: its configuration, the open shoots, the running jobs and where events go.
+//! The app's state: its configuration, the open shoots, the latest export plan of each shoot,
+//! the running jobs and where events go.
 //!
 //! Each open shoot has two locks. `state` guards the shoot itself and is held only for quick
 //! work (a page, a decision, taking over an analysis). `pipeline` is held while the pipeline
@@ -14,17 +15,18 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use keepers_core::env::{CancelToken, Env};
+use keepers_core::export::{self, ExportPlan, RealFs};
 use keepers_core::models::{self, HttpError, HttpGet, HttpResponse, UreqHttp};
 use keepers_core::paths::{DataDir, Platform, resolve_data_dir, resolve_models_dir};
 use keepers_core::progress;
 use keepers_core::view::{
-    self, ApiError, FrameImages, JobDone, OpenShoot, ProgressEvent, ViewConfig,
+    self, ApiError, ExportReport, FrameImages, JobDone, OpenShoot, ProgressEvent, ViewConfig,
 };
 use serde_json::Value;
 
 /// The event a job reports progress with: `{job_id, stage, done, total}`.
 pub const PROGRESS_EVENT: &str = "keepers://progress";
-/// The event a job ends with: `{job_id, ok, error}`.
+/// The event a job ends with: `{job_id, ok, error, export}`.
 pub const JOB_DONE_EVENT: &str = "keepers://job-done";
 /// The clock of [`AppConfig::for_data_root`].
 const FIXED_CLOCK: &str = "2026-01-01T00:00:00.000Z";
@@ -182,6 +184,23 @@ enum JobKind {
     Analysis(String),
     /// A model download.
     Download,
+    /// An export of the open shoot with this id.
+    Export(String),
+}
+
+/// How a job ended: its result and, for an export, its report.
+pub(crate) struct JobEnd {
+    result: Result<(), ApiError>,
+    export: Option<ExportReport>,
+}
+
+impl From<Result<(), ApiError>> for JobEnd {
+    fn from(result: Result<(), ApiError>) -> JobEnd {
+        JobEnd {
+            result,
+            export: None,
+        }
+    }
 }
 
 struct Job {
@@ -194,6 +213,8 @@ struct Inner {
     view: ViewConfig,
     events: Arc<dyn EventSink>,
     shoots: Mutex<BTreeMap<String, Arc<ShootSlot>>>,
+    /// The latest export plan of each shoot, by shoot id.
+    plans: Mutex<BTreeMap<String, ExportPlan>>,
     jobs: Mutex<BTreeMap<String, Job>>,
     next_job: AtomicU64,
 }
@@ -219,6 +240,7 @@ impl AppState {
                 view,
                 events,
                 shoots: Mutex::new(BTreeMap::new()),
+                plans: Mutex::new(BTreeMap::new()),
                 jobs: Mutex::new(BTreeMap::new()),
                 next_job: AtomicU64::new(1),
             }),
@@ -326,11 +348,11 @@ impl AppState {
 
     /// Runs `work` on a worker thread as job `job_id`: its progress goes out as
     /// `keepers://progress`, and when it ends the job is taken off the list before
-    /// `keepers://job-done` says how it went.
+    /// `keepers://job-done` says how it went (with the report of an export).
     fn spawn(
         &self,
         job_id: String,
-        work: impl FnOnce(&dyn progress::Progress) -> Result<(), ApiError> + Send + 'static,
+        work: impl FnOnce(&dyn progress::Progress) -> JobEnd + Send + 'static,
     ) -> Result<(), ApiError> {
         let state = self.clone();
         let id = job_id.clone();
@@ -342,13 +364,15 @@ impl AppState {
                         state.emit(PROGRESS_EVENT, p);
                     }
                 };
-                let result =
-                    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&report)))
-                        .unwrap_or_else(|_| {
-                            Err(ApiError::internal("The job stopped unexpectedly."))
-                        });
+                let end = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&report)))
+                    .unwrap_or_else(|_| {
+                        JobEnd::from(Err(ApiError::internal("The job stopped unexpectedly.")))
+                    });
                 lock(&state.inner.jobs).remove(&id);
-                state.emit(JOB_DONE_EVENT, JobDone::of(&id, &result));
+                state.emit(
+                    JOB_DONE_EVENT,
+                    JobDone::of(&id, &end.result).with_export(end.export),
+                );
             });
         spawned.map(drop).map_err(|e| {
             lock(&self.inner.jobs).remove(&job_id);
@@ -365,8 +389,9 @@ impl AppState {
         self.spawn(job_id.clone(), move |progress| {
             let _pipeline = lock(&slot.pipeline);
             let root = lock(&slot.state).root().to_path_buf();
-            let analysis = view::analyse(&view, &root, progress, &cancel)?;
-            lock(&slot.state).finish_analysis(analysis)
+            let finished = view::analyse(&view, &root, progress, &cancel)
+                .and_then(|analysis| lock(&slot.state).finish_analysis(analysis));
+            JobEnd::from(finished)
         })?;
         Ok(job_id)
     }
@@ -378,7 +403,49 @@ impl AppState {
         let models_dir = self.config().models_dir.clone();
         let http = self.config().http.clone();
         self.spawn(job_id.clone(), move |progress| {
-            view::download_models(&models_dir, &ids, http.as_ref(), progress, &cancel)
+            JobEnd::from(view::download_models(
+                &models_dir,
+                &ids,
+                http.as_ref(),
+                progress,
+                &cancel,
+            ))
+        })?;
+        Ok(job_id)
+    }
+
+    /// Keeps a shoot's latest export plan, replacing the one before.
+    pub(crate) fn keep_plan(&self, shoot_id: &str, plan: ExportPlan) {
+        lock(&self.inner.plans).insert(shoot_id.to_string(), plan);
+    }
+
+    /// The kept plan with this id, of any shoot.
+    pub(crate) fn kept_plan(&self, plan_id: &str) -> Option<ExportPlan> {
+        lock(&self.inner.plans)
+            .values()
+            .find(|plan| plan.document().plan_id == plan_id)
+            .cloned()
+    }
+
+    /// Starts running an export plan (already checked to be current); one export of a shoot at
+    /// a time. The job ends with the report; a cancelled run ends `cancelled` with the report of
+    /// what was done, so it can be undone.
+    pub(crate) fn start_export(&self, plan: ExportPlan) -> Result<String, ApiError> {
+        let (job_id, cancel) = self.register(JobKind::Export(plan.shoot_id().0.clone()))?;
+        let data = self.config().data.clone();
+        let env = self.config().env.clone();
+        self.spawn(job_id.clone(), move |progress| {
+            match export::run_export(&plan, &data, &env, &RealFs, progress, &cancel) {
+                Ok(report) => JobEnd {
+                    result: if report.cancelled {
+                        Err(ApiError::new("cancelled", "The export was cancelled."))
+                    } else {
+                        Ok(())
+                    },
+                    export: Some(report),
+                },
+                Err(e) => JobEnd::from(Err(ApiError::from_export(&e))),
+            }
         })?;
         Ok(job_id)
     }
@@ -426,18 +493,16 @@ mod tests {
         let (state, sink) = quiet(dir.path());
         let (job, _cancel) = state.register(JobKind::Download).unwrap();
         state
-            .spawn(
-                job.clone(),
-                |_: &dyn progress::Progress| -> Result<(), ApiError> {
-                    panic!("a fault in the job")
-                },
-            )
+            .spawn(job.clone(), |_: &dyn progress::Progress| -> JobEnd {
+                panic!("a fault in the job")
+            })
             .unwrap();
         let done = sink.wait_job_done(&job, Duration::from_secs(60)).unwrap();
         assert_eq!(
             done,
             json!({"job_id": job, "ok": false,
-                   "error": {"code": "internal", "message": "The job stopped unexpectedly."}})
+                   "error": {"code": "internal", "message": "The job stopped unexpectedly."},
+                   "export": null})
         );
         assert_eq!(state.cancel_job(&job).unwrap_err().code, "not_found");
         assert!(

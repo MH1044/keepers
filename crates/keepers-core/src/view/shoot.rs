@@ -23,6 +23,7 @@ use super::types::{
 use crate::cache::faces::{self as stored_faces, FaceRow};
 use crate::cache::{CacheError, ShootCache, scores};
 use crate::env::CancelToken;
+use crate::export::{self, ExportSource};
 use crate::faces::{FACES_SCORER, FACES_VERSION, FacesValue};
 use crate::ingest::{FrameInfo, Matched, ScanResult};
 use crate::models::{FacesAvailability, Models};
@@ -693,6 +694,11 @@ impl OpenShoot {
             .redo(self.config.env.clock.as_ref())
             .map_err(|e| ApiError::from_cull(&self.root, &e))?;
         Ok(self.changed(&named))
+    }
+
+    /// The shoot's frames with their files and effective decisions, for an export plan.
+    pub fn export_source(&self) -> ExportSource {
+        export::source_of(&self.root, &self.scan, &self.culled)
     }
 
     /// What serving the images of one frame needs, when the frame is in this shoot.

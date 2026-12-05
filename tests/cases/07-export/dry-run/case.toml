@@ -1,0 +1,27 @@
+description = "Acceptance 15: frame 0 pick with the green label and frame 1 pick with 4 stars, exported for Lightroom Classic with --dry-run: the plan has one new sidecar and one merge with its backup, the summary sentence has those counts, and IMG_0002.xmp is still the planted input"
+fixture = "gen/export"
+copy_fixture = true
+before = [
+  ["decide", "{fixture}", "--frame", "0", "--frame", "1", "--frame", "2", "--frame", "3", "--frame", "4", "--frame", "5", "--frame", "6", "--frame", "7", "--frame", "8", "--flag", "none", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "0", "--frame", "1", "--flag", "pick", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "0", "--label", "green", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "1", "--stars", "4", "--data-dir", "{tmp}"],
+]
+args = ["export", "{fixture}", "--target", "lightroom", "--dry-run", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# - expected.json: the keepers.export.plan/1 document (Documents): two selected frames; frame 0
+#   has no sidecar (a new one, IMG_0001.xmp), frame 1 has the planted IMG_0002.xmp (well-formed,
+#   so a merge, and backups = sidecars_merged); no conflict; nothing copied or moved, destination
+#   null. Summary: "Will write {new} new sidecars and update {merged} (backing up {merged}), copy
+#   ... to {dest}. No original file is changed." with the copy clause and its comma left out.
+#   plan_id matched by its shape.
+# - expected/IMG_0002.xmp: the planted input, unchanged by a dry run. That no other file is
+#   written (no IMG_0001.xmp, no export log, no backup) is checked by the code tests.
+
+[match]
+"/plan_id" = '^[0-9a-f]{16}$'
+
+[files]
+"{fixture}/IMG_0002.xmp" = "expected/IMG_0002.xmp"

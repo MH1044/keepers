@@ -1,0 +1,23 @@
+description = "Acceptance 3: frame 0 pick with the green label, exported for darktable, gets IMG_0001.CR3.xmp equal to the darktable template byte for byte, and IMG_0001.JPG.xmp with the same bytes"
+fixture = "gen/export"
+copy_fixture = true
+before = [
+  ["decide", "{fixture}", "--frame", "0", "--frame", "1", "--frame", "2", "--frame", "3", "--frame", "4", "--frame", "5", "--frame", "6", "--frame", "7", "--frame", "8", "--flag", "none", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "0", "--flag", "pick", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "0", "--label", "green", "--data-dir", "{tmp}"],
+]
+args = ["export", "{fixture}", "--target", "darktable", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# - expected/*.xmp: the darktable template of Scope 3 ("the same frame", IMG_0001.CR3.xmp):
+#   rating 1 from unrated_pick_stars, colorlabels 2 for green (red 0, yellow 1, green 2, blue 3,
+#   purple 4). One sidecar beside every file of the frame, the same bytes.
+# - expected.json: two new sidecars; export_id as in lightroom-new.
+
+[match]
+"/export_id" = '^[0-9a-f]{8}-\d{4}$'
+
+[files]
+"{fixture}/IMG_0001.CR3.xmp" = "expected/IMG_0001.CR3.xmp"
+"{fixture}/IMG_0001.JPG.xmp" = "expected/IMG_0001.JPG.xmp"

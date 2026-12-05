@@ -1,0 +1,24 @@
+description = "Acceptance 2: frame 0 reject, --select picks-and-rejects, exported for darktable with its default reject_as (rating) gets xmp:Rating=\"-1\" in IMG_0001.CR3.xmp and IMG_0001.JPG.xmp, one sidecar beside each file of the frame"
+fixture = "gen/export"
+copy_fixture = true
+before = [
+  ["decide", "{fixture}", "--frame", "0", "--frame", "1", "--frame", "2", "--frame", "3", "--frame", "4", "--frame", "5", "--frame", "6", "--frame", "7", "--frame", "8", "--flag", "none", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "0", "--flag", "reject", "--data-dir", "{tmp}"],
+]
+args = ["export", "{fixture}", "--target", "darktable", "--select", "picks-and-rejects", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# - expected/*.xmp: darktable's default reject_as is rating, -1 and the frame's own label (none);
+#   the darktable template "with xmp:Rating=\"<r>\"/> closing the Description start tag, no
+#   xmlns:darktable line, no darktable:colorlabels element and no </rdf:Description> line"
+#   (Scope 3), r = -1. darktable's sidecar is <name>.<ext>.xmp beside every file of the frame
+#   (Scope 1), so the pair gets two with the same bytes.
+# - expected.json: two new sidecars; export_id as in lightroom-new.
+
+[match]
+"/export_id" = '^[0-9a-f]{8}-\d{4}$'
+
+[files]
+"{fixture}/IMG_0001.CR3.xmp" = "expected/IMG_0001.CR3.xmp"
+"{fixture}/IMG_0001.JPG.xmp" = "expected/IMG_0001.JPG.xmp"

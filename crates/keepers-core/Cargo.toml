@@ -31,6 +31,17 @@ ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "
 ureq = { version = "3.5", default-features = false, features = ["rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-native-certs = "0.8"
+# XMP sidecars (module 07): an event reader that reports where each tag starts and ends, so a
+# merge can change only the owned values and copy every other byte of an existing sidecar.
+quick-xml = "0.42"
+
+# Free space at an export destination (module 07): `statvfs` on Unix.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# Free space at an export destination (module 07): `GetDiskFreeSpaceExW` on Windows.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
 regex = { workspace = true }

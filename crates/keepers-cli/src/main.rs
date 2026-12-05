@@ -17,6 +17,7 @@ mod commands {
     pub mod analyse;
     pub mod cull;
     pub mod decide;
+    pub mod export;
     pub mod faces;
     pub mod group;
     pub mod models;
@@ -78,6 +79,10 @@ enum Command {
 
     /// Bring back the decision you last took back
     Redo(commands::decide::HistoryArgs),
+
+    /// Write the cull as XMP sidecars for your editor; copy or move the keepers; undo or list
+    /// exports
+    Export(commands::export::ExportArgs),
 
     /// Any command this version does not know.
     #[command(external_subcommand)]
@@ -244,6 +249,7 @@ fn run_with(argv: &[OsString], fixed_clock: Option<&str>, process: &Process<'_>)
             json,
             &ctx,
         )),
+        Some(Command::Export(args)) => finish(commands::export::run(&args, json, &ctx)),
         Some(Command::Unknown(args)) => {
             let name = args
                 .first()
@@ -717,5 +723,183 @@ mod tests {
         for command in ["cull", "analyse", "decide", "undo", "redo"] {
             assert!(help.stdout.contains(command), "{command}");
         }
+    }
+
+    #[test]
+    fn export_is_wired_with_its_flags_and_subcommands() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = tmp.path().to_string_lossy().into_owned();
+        let out = tmp.path().join("out").to_string_lossy().into_owned();
+        let not_a_folder = "{\"schema\":\"keepers.error/1\",\"code\":\"not_a_folder\",\"message\":\"Not a folder: no-such-folder\"}
+";
+        let full = [
+            "export",
+            "no-such-folder",
+            "--target",
+            "captureone",
+            "--select",
+            "stars:2",
+            "--unrated-pick-stars",
+            "0",
+            "--reject-as",
+            "none",
+            "--copy-to",
+            &out,
+            "--rejects-to",
+            &out,
+            "--sidecars",
+            "both",
+            "--dry-run",
+            "--json",
+            "--data-dir",
+            &data,
+            "--threads",
+            "2",
+            "--progress",
+            "jsonl",
+        ];
+        let result = run(&argv(&full), None);
+        assert_eq!(result.exit, ExitCode::Usage);
+        assert_eq!(result.stdout, not_a_folder);
+        let moved = run(
+            &argv(&[
+                "export",
+                "no-such-folder",
+                "--target",
+                "darktable",
+                "--move-to",
+                &out,
+                "--confirm-move",
+                "--json",
+                "--data-dir",
+                &data,
+            ]),
+            None,
+        );
+        assert_eq!(moved.stdout, not_a_folder);
+        // A folder named like a subcommand is given as ./undo.
+        let folder = run(
+            &argv(&[
+                "export",
+                "./undo",
+                "--target",
+                "lightroom",
+                "--json",
+                "--data-dir",
+                &data,
+            ]),
+            None,
+        );
+        assert!(folder.stdout.contains("not_a_folder"), "{}", folder.stdout);
+        for bad in [
+            vec!["export", ".", "--json"],
+            vec!["export", "--target", "lightroom", "--json"],
+            vec!["export", ".", "--target", "photoshop", "--json"],
+            vec![
+                "export",
+                ".",
+                "--target",
+                "lightroom",
+                "--copy-to",
+                "a",
+                "--move-to",
+                "b",
+                "--json",
+            ],
+            vec![
+                "export",
+                ".",
+                "--target",
+                "lightroom",
+                "--rejects-to",
+                "r",
+                "--json",
+            ],
+            vec![
+                "export",
+                ".",
+                "--target",
+                "lightroom",
+                "--unrated-pick-stars",
+                "6",
+                "--json",
+            ],
+            vec![
+                "export",
+                ".",
+                "--target",
+                "lightroom",
+                "--sidecars",
+                "nowhere",
+                "--json",
+            ],
+            vec!["export", "undo", "--json"],
+            vec!["export", "list", "--json"],
+        ] {
+            let result = run(&argv(&bad), None);
+            assert_eq!(result.exit, ExitCode::Usage, "{bad:?}");
+            assert!(
+                result.stdout.contains("\"code\":\"usage\""),
+                "{bad:?}: {}",
+                result.stdout
+            );
+        }
+        let select = run(
+            &argv(&[
+                "export",
+                ".",
+                "--target",
+                "lightroom",
+                "--select",
+                "best",
+                "--json",
+            ]),
+            None,
+        );
+        assert_eq!(
+            select.stdout,
+            "{\"schema\":\"keepers.error/1\",\"code\":\"invalid_argument\",\"message\":\"--select takes picks, picks-and-rejects, all or stars:N with N from 1 to 5.\"}
+"
+        );
+        let confirm = run(
+            &argv(&["export", ".", "--target", "lightroom", "--move-to", &out]),
+            None,
+        );
+        assert_eq!(confirm.exit, ExitCode::Usage);
+        assert_eq!(
+            confirm.stderr,
+            "error: Moving needs --confirm-move.
+"
+        );
+        let undo = run(
+            &argv(&[
+                "export",
+                "undo",
+                "5c1f0e9a-0001",
+                "--json",
+                "--data-dir",
+                &data,
+            ]),
+            None,
+        );
+        assert_eq!(
+            undo.stdout,
+            "{\"schema\":\"keepers.error/1\",\"code\":\"not_found\",\"message\":\"No export 5c1f0e9a-0001.\"}
+"
+        );
+        let list = run(
+            &argv(&[
+                "export",
+                "list",
+                "no-such-folder",
+                "--json",
+                "--data-dir",
+                &data,
+            ]),
+            None,
+        );
+        assert_eq!(list.stdout, not_a_folder);
+        let help = run(&argv(&["--help"]), None);
+        assert!(help.stdout.contains("export"));
     }
 }

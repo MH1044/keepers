@@ -1,0 +1,23 @@
+description = "Acceptance 5: frame 1 pick with 4 stars, exported for Lightroom Classic, merges into the planted Lightroom Classic sidecar IMG_0002.xmp, which then differs from the input only in the rating value 3 -> 4; one backup"
+fixture = "gen/export"
+copy_fixture = true
+before = [
+  ["decide", "{fixture}", "--frame", "0", "--frame", "1", "--frame", "2", "--frame", "3", "--frame", "4", "--frame", "5", "--frame", "6", "--frame", "7", "--frame", "8", "--flag", "none", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "1", "--flag", "pick", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "1", "--stars", "4", "--data-dir", "{tmp}"],
+]
+args = ["export", "{fixture}", "--target", "lightroom", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# - expected/IMG_0002.xmp: made by hand from the planted input (export_set.rs,
+#   SIDECAR_LIGHTROOM; its SHA-256 in truth.toml). Merge rule 3: xmp:Rating is an attribute, so
+#   only the bytes between its quotes change, 3 -> 4. The frame has no label, so xmp:Label is not
+#   owned and nothing is added; every other byte (develop block, keywords, comment) is copied.
+# - expected.json: one merge with its backup; export_id as in lightroom-new.
+
+[match]
+"/export_id" = '^[0-9a-f]{8}-\d{4}$'
+
+[files]
+"{fixture}/IMG_0002.xmp" = "expected/IMG_0002.xmp"

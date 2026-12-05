@@ -13,9 +13,11 @@ shoot into scenes. `keepers analyse` runs all of that and culls: every frame bec
 reject or unflagged, each with its reasons, and `keepers decide`, `undo` and `redo` record your
 own decisions, which always win. The desktop window does all of that from the keyboard: open a
 folder, watch the analysis, steer the cull, check faces in the loupe, compare near-identical
-frames, and flag, rate and label them. The chapters below are added as the roadmap
-(`ROADMAP.md`) progresses: export to your editor (07), speed and hardware (08), the optional
-second opinion (09), learning your style (10), and installing (11).
+frames, and flag, rate and label them. `keepers export` and the window's export dialog then write
+the cull as sidecars Lightroom Classic, Capture One or darktable read, copy or move the keepers to
+another folder, and undo an export. The chapters below are added as the roadmap (`ROADMAP.md`)
+progresses: speed and hardware (08), the optional second opinion (09), learning your style (10),
+and installing (11).
 
 ## The command line today
 
@@ -629,6 +631,182 @@ be deleted and is rebuilt: analysing the folder again gives the same document, y
 included. Before deciding, each of these commands runs the same cached pipeline as `keepers cull`
 with the shoot's recorded settings, so `--accept-auto` accepts the flags you would see now.
 
+## Export to your editor: `keepers export`
+
+`keepers export` writes the cull where your editor reads it: an XMP sidecar beside each photo with
+its rating, its colour label and, for a reject, the mark that editor understands. It never changes
+a photo file, it keeps everything another program wrote in a sidecar that is already there, and
+nothing is written until you have seen what will happen. Like `keepers decide`, it first runs the
+same cached pipeline as `keepers cull` with the shoot's recorded settings, so the flags it writes
+are the ones `keepers cull` shows.
+
+Export writes into the shoot folder, so the examples use a copy: the generated `containers` set
+(eight RAW files, one per camera family) in a folder named `shoot`, with a sidecar `P2006.xmp`
+another program left there (a rating of 2 and a develop setting). Frames 0 and 3 are picked and
+frame 0 gets 4 stars and the green label:
+
+```sh
+keepers decide shoot --frame 0 --frame 3 --flag pick --data-dir keepers-data
+keepers decide shoot --frame 0 --stars 4 --data-dir keepers-data
+keepers decide shoot --frame 0 --label green --data-dir keepers-data
+```
+
+Look first with `--dry-run`, which writes nothing:
+
+```sh
+keepers export shoot --target lightroom --dry-run --data-dir keepers-data
+```
+
+```text
+Will write 1 new sidecars and update 1 (backing up 1). No original file is changed.
+```
+
+With `--json` it prints the plan, `keepers.export.plan/1`, with every frame it leaves out and why:
+
+```json
+{"schema":"keepers.export.plan/1","plan_id":"5d09111fd7bf5ca9","target":"lightroom","selection":"picks","frames":3,"sidecars_new":1,"sidecars_merged":1,"backups":1,"embedded_only":1,"conflicts":[{"path":"IMG_2007.DNG","code":"embedded_only","message":"IMG_2007.DNG: Lightroom Classic reads ratings inside JPEG and DNG files, not from sidecars; not written."}],"copies":0,"moves":0,"bytes":0,"destination":null,"summary":"Will write 1 new sidecars and update 1 (backing up 1). No original file is changed."}
+```
+
+The three picks are frames 0 and 3 and the automatic pick `P2006.RW2`. Without `--dry-run` the
+export runs and prints what it did (`--json` gives the `keepers.export.report/1` document):
+
+```sh
+keepers export shoot --target lightroom --data-dir keepers-data
+```
+
+```text
+Export 4dc14f71-0001: wrote 1 new sidecars, updated 1, copied 0 files, moved 0 files.
+```
+
+`IMG_2002.xmp` is new:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Keepers XMP 1">
+  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+    <rdf:Description rdf:about=""
+        xmlns:xmp="http://ns.adobe.com/xap/1.0/"
+        xmp:Rating="4"
+        xmp:Label="Green"/>
+  </rdf:RDF>
+</x:xmpmeta>
+```
+
+and in `P2006.xmp` only `xmp:Rating="2"` became `xmp:Rating="1"`: every other byte, the develop
+setting included, is as it was. (`P2006.RW2` is a pick without stars, which is written with 1
+star; `--unrated-pick-stars` changes that.) Its earlier version is kept in the data folder.
+
+### Editors
+
+| `--target` | Sidecar | JPEG and DNG frames | A reject, by default |
+|---|---|---|---|
+| `lightroom` (Lightroom Classic, LightCraft) | `IMG_0001.xmp`, one per frame (a RAW + JPEG pair has one) | not written (`embedded_only`): Lightroom Classic reads their metadata from inside the file | rating 0 and the red label |
+| `captureone` | `IMG_0001.xmp`, one per frame | written | rating 0 and the red label (Capture One has no reject state) |
+| `darktable` | `IMG_0001.CR3.xmp` beside every file of the frame | written | rating −1 |
+
+Stars become the rating (0 to 5) and the colour label its name (Red, Yellow, Green, Blue, Purple)
+or, for darktable, its number (0 red to 4 purple). A frame without a label gets none, and Keepers
+never removes a field. Your editor then reads them: in Lightroom Classic with Metadata > Read
+Metadata from Files; in Capture One when its sidecar sync is set to Load or Full Sync, or with Load
+Metadata; darktable when it imports the folder.
+
+### Options
+
+- `--select picks|picks-and-rejects|all|stars:N`: which frames get a sidecar, by their decision
+  now: picks (the default), picks and rejects, every frame, or frames not rejected with at least
+  N stars (1 to 5).
+- `--unrated-pick-stars N` (0 to 5, default 1): the rating of a pick without stars.
+- `--reject-as rating|red|none`: a reject as rating −1 (with its own label), as rating 0 with the
+  red label, or like an unflagged frame (its own stars and label). The default is in the table.
+- `--copy-to D`, or `--move-to D --confirm-move`: the keepers (the selected frames that are not
+  rejects) go to folder D with their RAW, their JPEG and the sidecars already beside them, each
+  keeping its place under the shoot folder. A move needs `--confirm-move`.
+- `--rejects-to R` (with a copy or a move): every rejected frame goes to folder R the same way.
+- `--sidecars source|destination|both`: where Keepers' sidecars go with a copy or a move; the
+  default is the destination. Without a copy or a move they go beside the originals.
+
+```sh
+keepers export shoot --target darktable --select picks-and-rejects --copy-to keepers --rejects-to rejects --dry-run --data-dir keepers-data
+```
+
+```text
+Will write 8 new sidecars and update 0 (backing up 0), copy 10 files (2.1 MB) to keepers and rejects. No original file is changed.
+```
+
+Run without `--dry-run`, it fills `keepers/` with the three picks (`IMG_2002.CR3`,
+`IMG_2002.CR3.xmp`, the travelling `IMG_2002.xmp`, …) and `rejects/` with the five rejects, each
+with its darktable sidecar. A file already at the destination with the same content is left and
+reported as `already_there`; one with other content is not overwritten: the frame's files take the
+next free name, `IMG_2002 (2).CR3`, `IMG_2002 (2).xmp`. Every copy is written to disk and its
+SHA-256 compared with the original's before Keepers counts it; a move is a rename, and where the
+destination is on another drive a copy, that check, and only then the original's removal. A copy
+that does not match is removed and reported (`copy_verify_failed`, or `move_verify_failed` with
+the original kept). Free space at each destination is checked before anything is written.
+
+### What Keepers merges and what it leaves
+
+In a sidecar that is already there Keepers changes only the values it owns: `xmp:Rating`, and the
+label (`xmp:Label`, or `darktable:colorlabels` for darktable) when the frame has one. A value
+written as an attribute or as an element is replaced in place; one that is missing is added to the
+first `rdf:Description`, with its namespace declared when the file does not have it. Everything
+else, including other programs' settings, keywords, comments and spacing, is copied byte for byte.
+A sidecar that is not valid XMP is left alone and reported (`sidecar_unreadable`); so is a frame
+whose sidecar name another file uses, for example `IMG_0001.xmp` and `IMG_0001.XMP` side by side,
+or two RAW files of one name for the Adobe targets (`sidecar_name_conflict`). Before a sidecar is
+changed its earlier version is copied to `backups/<shoot>/<export>/` in the data folder.
+
+### Undo and the list of exports
+
+Every export has an id and a log, `exports/<shoot>/<export>.jsonl` in the data folder, with each
+file it wrote or moved and its SHA-256. `keepers export list` shows a shoot's exports, oldest
+first:
+
+```sh
+keepers export list shoot --data-dir keepers-data
+```
+
+```text
+4dc14f71-0001 2026-12-05T16:57:36.614Z lightroom 2 operations
+4dc14f71-0002 2026-12-05T16:57:42.588Z darktable 18 operations
+```
+
+`keepers export undo` takes one back, newest operation first: new sidecars and copies are removed,
+merged sidecars get their earlier version back, moved files go back where they were. A file
+changed after the export is left as it is and reported (`undo_conflict`). Folders made at a
+destination stay. An export is undone once.
+
+```sh
+keepers export undo 4dc14f71-0002 --data-dir keepers-data
+```
+
+```text
+Export 4dc14f71-0002 undone: restored 0, removed 18, moved back 0.
+```
+
+Its `--json` document is `keepers.export.undo/1`; afterwards `keepers export list` adds
+`, undone` to its line.
+
+### When it says no
+
+- `--move-to` without `--confirm-move`: "Moving needs --confirm-move." (`confirm_move_required`,
+  exit 1). `--copy-to` with `--move-to`, or `--rejects-to` alone, is a usage error (exit 1).
+- A `--select` it does not know: "--select takes picks, picks-and-rejects, all or stars:N with N
+  from 1 to 5." (`invalid_argument`, exit 1).
+- A destination inside the shoot folder: "Choose a destination outside the shoot folder."
+  (`destination_inside_source`, exit 1).
+- Not enough room: "Not enough free space at the destination: {need} needed, {free} free.", the
+  sizes in megabytes (`not_enough_space`, exit 6).
+- A planned write that is one of the shoot's own files: "… is one of the shoot's originals;
+  Keepers never writes it." (`target_is_original`, exit 6).
+- Files that changed between the plan and the run: "Files changed since the export was planned.
+  Plan again." (`plan_stale`, exit 6); nothing is written.
+- An export undone before: "Export 4dc14f71-0002 was already undone." (`already_undone`, exit 6);
+  an id that names no export: "No export …" (`not_found`, exit 1).
+
+A report with any `errors` entry exits with 6 and still prints the report; Ctrl-C stops the run
+between frames (exit 5), and the report says what was done so it can be undone. A folder named
+`undo` or `list` is given as `./undo`.
+
 ## The review window
 
 The window is where you cull: everything the command line does, from the keyboard, without
@@ -740,6 +918,7 @@ its score (the composite, two decimals) and its reasons. Esc or Space goes back 
 | C | compare the selection or the group |
 | G | unfold or fold the group |
 | Ctrl+Z / Ctrl+Shift+Z | undo / redo (Cmd on macOS) |
+| Ctrl+E | the export dialog |
 | Ctrl+O | open a folder |
 | Esc | close the shortcut list; back to the grid; clear the selection |
 | ? | the shortcut list |
@@ -747,8 +926,7 @@ its score (the composite, two decimals) and its reasons. Esc or Space goes back 
 In the grid P, X, U, the digits and the labels act on the selection when there is one, else on the
 current frame. With **Advance after flag** on (the default) P, X and U then move to the next frame,
 in the grid when nothing is selected and in the loupe; in compare the active pane stays. Keys typed
-into a filter, a setting or another field belong to that field. Ctrl+E is kept for the export
-dialog (module 07).
+into a filter, a setting or another field belong to that field.
 
 Every decision is written to the shoot's journal before the window shows it, the same journal
 `keepers decide` writes. If it cannot be written the frame keeps its previous decision and the
@@ -768,6 +946,28 @@ Each change runs the cull again from the cached analysis ("Updating the cull…"
 decisions changed ("12 decisions changed"); the grid and the counts follow. Your own decisions
 never change. The settings are remembered for the shoot, as `keepers cull` remembers them. Until
 the first analysis has finished the controls are off: "Available when analysis finishes."
+
+### Export
+
+Ctrl+E (Cmd+E on macOS) opens the export dialog over the open shoot, the window's
+`keepers export`. Choose the **Editor** (Lightroom Classic, Capture One or darktable; the line
+under it says how that editor reads the sidecars), **Which frames** (Picks, Picks and rejects, All
+frames, or Rated at least… with **Minimum stars**), **Stars for a pick without stars**, **Write
+rejects as** (Default for this editor, Rating −1, Red label, Not written) and **Copy or move**
+(Leave the files where they are, Copy to a folder, Move to a folder). To copy or move, give the
+**Destination folder** (typed, or **Choose…**), optionally a **Rejects folder**, and where the
+**Sidecars** go (Default, Beside the originals, At the destination, Both).
+
+**Preview** asks the core for the plan and shows its sentence (for the shoot of the export chapter,
+"Will write 1 new sidecars and update 1 (backing up 1). No original file is changed.") and every
+frame it leaves out, with the reason. **Export** runs that plan; it is available once there is a
+preview, and any change to the options asks for a new one. A move first asks "Move 5 files? They
+will be removed from the shoot folder after each copy is verified." with **Move** and **Don't
+move**. While it runs the dialog shows "Exporting…" with its progress and **Cancel**; then what was
+done ("Wrote 1 new sidecars, updated 1, copied 0 files, moved 0 files."), any file that failed,
+**Undo this export** (then "Export undone.") and **Close**. Errors (a destination inside the shoot
+folder, files changed since the preview) show in the dialog. Esc closes it, except while an export
+runs.
 
 ### Settings
 

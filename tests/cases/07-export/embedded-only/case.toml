@@ -1,0 +1,21 @@
+description = "Acceptance 9: frames 7 (IMG_0008.DNG) and 8 (IMG_0009.JPG) pick, exported for Lightroom Classic with --dry-run: the plan counts embedded_only 2 with the embedded_only message for each in conflicts, and writes nothing"
+fixture = "gen/export"
+copy_fixture = true
+before = [
+  ["decide", "{fixture}", "--frame", "0", "--frame", "1", "--frame", "2", "--frame", "3", "--frame", "4", "--frame", "5", "--frame", "6", "--frame", "7", "--frame", "8", "--flag", "none", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "7", "--frame", "8", "--flag", "pick", "--data-dir", "{tmp}"],
+]
+args = ["export", "{fixture}", "--target", "lightroom", "--dry-run", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# expected.json: the keepers.export.plan/1 document (Documents). Two selected frames; Lightroom
+# Classic does not write JPEG and DNG frames (Scope 1, embedded_only), so no sidecar operation,
+# embedded_only 2 and one conflict per frame, path the frame's primary, sorted by path, with the
+# message "{name}: Lightroom Classic reads ratings inside JPEG and DNG files, not from sidecars;
+# not written."; nothing copied or moved, destination null; the dry-run summary with the copy
+# clause left out (nothing is copied or moved). plan_id is the first 16 hex digits of a SHA-256,
+# matched by its shape.
+
+[match]
+"/plan_id" = '^[0-9a-f]{16}$'

@@ -15,8 +15,10 @@ analyse` runs all of that and culls: every frame becomes a pick, a reject or unf
 reason, and `keepers decide`, `undo` and `redo` record your own decisions, which always win.
 The desktop window reviews a shoot from the keyboard: a grid that folds bursts into their best
 frame, a loupe with face boxes and eye states, compare 2 to 4 up, filters, and a cull panel that
-steers the automatic cull (modules 00 to 06 of 12). `docs/ROADMAP.md` lists what comes next and
-in which order.
+steers the automatic cull. `keepers export` and the window's export dialog write the cull as XMP
+sidecars that Lightroom Classic, Capture One or darktable read, merging into the sidecars already
+there and backing them up, copy or move the keepers to another folder, and undo an export
+(modules 00 to 07 of 12). `docs/ROADMAP.md` lists what comes next and in which order.
 
 ## What it replaces
 
@@ -125,6 +127,22 @@ prints `1 frame changed.`; `keepers undo` and `keepers redo` step through them. 
 an append-only journal in the data folder, so deleting the cache loses nothing.
 `docs/HANDBOOK.md` explains the options and the output.
 
+Export writes into the shoot folder, so try it on a copy:
+
+```sh
+cp -r tests/fixtures/gen/containers my-shoot
+cargo run -q -p keepers-cli -- decide my-shoot --frame 0 --frame 3 --flag pick --data-dir target/keepers-data
+cargo run -q -p keepers-cli -- export my-shoot --target lightroom --dry-run --data-dir target/keepers-data
+```
+
+prints `Will write 2 new sidecars and update 0 (backing up 0). No original file is changed.`
+(the DNG gets none: Lightroom Classic reads its rating from inside the file). Without
+`--dry-run` it writes them and prints `Export 4dc14f71-0001: wrote 2 new sidecars, updated 0,
+copied 0 files, moved 0 files.`; `keepers export undo 4dc14f71-0001` takes it back. `--target
+captureone` and `--target darktable` write for those editors, `--copy-to D` or `--move-to D
+--confirm-move` take the keepers to another folder, and `keepers export list my-shoot` lists the
+exports.
+
 The desktop window:
 
 ```sh
@@ -135,9 +153,9 @@ cargo run -p keepers-app --features tauri/custom-protocol
 opens on Home: **Open folder…**, drop a folder on the window, or pick a recent shoot. The grid
 fills when the scan has found every frame and the analysis runs in the background, its progress
 in the status bar; then P, X and U pick, reject and unflag, 0 to 5 rate, 6 to 9 label, Space opens
-the loupe, C compares and ? lists every key. `docs/HANDBOOK.md` ("The review window") has the
-screens, the keys, the filters and the cull panel. For development with live reload of the
-window: `npm --prefix app run tauri dev`.
+the loupe, C compares, Ctrl+E opens the export dialog and ? lists every key. `docs/HANDBOOK.md`
+("The review window") has the screens, the keys, the filters, the cull panel and export. For
+development with live reload of the window: `npm --prefix app run tauri dev`.
 
 ## Layout
 

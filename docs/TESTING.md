@@ -42,6 +42,7 @@ Each case is a directory with `case.toml`, `expected.json` and optionally `expec
 description = "scan reads EXIF from the generated exif set"
 fixture = "gen/exif"                      # under tests/fixtures/
 copy_fixture = false                      # true: copy into a temp dir first (export cases)
+before = []                               # commands run first, each must exit 0, e.g. [["decide", "{fixture}", "--frame", "0", "--flag", "pick"]]
 args = ["scan", "{fixture}", "--json", "--data-dir", "{tmp}"]
 exit_code = 0
 stdout = "expected.json"                  # compared as JSON
@@ -65,7 +66,7 @@ paths = ["/summary/elapsed_ms"]
 
 Rules: keys missing from either side fail (no silent extra fields); numbers without a tolerance
 compare exactly; `{tmp}` is a fresh data directory per case; `{fixture}` is the fixture path (or its
-copy). The harness sets `KEEPERS_FIXED_CLOCK` for every case and runs the `keepers` binary built by
+copy); `before` commands share the case's data directory and fixture copy. The harness sets `KEEPERS_FIXED_CLOCK` for every case and runs the `keepers` binary built by
 Cargo. Its comparison logic has its own unit tests (`crates/keepers-cli/tests/support/compare.rs`).
 
 ## 4. Fixtures and what each proves by construction
@@ -87,7 +88,7 @@ encoder; EXIF by a minimal in-house writer) into `tests/fixtures/gen/` (ignored)
 | `bursts/` | 04 | bursts of 5, 3 and 4 frames 0.2 s apart (shifts of 0 to 4 px, seeded noise); a near-duplicate pair 200 s apart; 4 distinct singletons 30 s apart | exact groups |
 | `long-burst/` | 04 | 50 frames 0.1 s apart except one 0.5 s gap between index 24 and 25 | the 40-frame split rule |
 | `wedding-mini/` | 05 | 40 frames in 3 scenes with planted blur, exposure faults and bursts, with the expected flags and reason codes in `truth.toml` | the automatic cull and its reasons |
-| `export/` | 07 | synthetic `.cr3`, `.dng`, `.jpg` and a pair, plus existing sidecars with foreign namespaces | sidecar bytes and merges |
+| `export/` | 07 | nine distinct frames: a `.cr3` + `.jpg` pair, `.cr3` frames with planted Lightroom-style, element-form, namespace-less, darktable-style, labelled and broken sidecars, a `.dng` and a lone `.jpg` | sidecar bytes, merges, embedded-only formats |
 | `second-opinion/` | 09 | a 6000 × 4000 preview carrying EXIF, XMP, ICC and IPTC segments; six seeded-noise frames | stripping and the size budget |
 
 Other fixtures:
@@ -209,8 +210,10 @@ Run before a release on Windows (and macOS from 11), with a real shoot of the te
 - **Keyboard**: every key in the module 06 map; auto-advance on and off; undo and redo.
 - **Cull panel**: each control changes counts; a user decision survives every control.
 - **Export**: dry-run numbers; open the result in each editor you use and check ratings, labels and
-  rejects appear (Lightroom Classic: Metadata > Read Metadata from Files; Capture One and darktable as
-  their documentation says); export undo restores the prior sidecars.
+  rejects appear (Lightroom Classic: Metadata > Read Metadata from Files; Capture One: sidecar sync
+  Load or Full Sync, or Load Metadata; darktable: import the folder after exporting); open an exported
+  shoot in LightCraft and see the ratings and rejects (export with Rating −1 for its reject flag);
+  export undo restores the prior sidecars.
 - **Second opinion**: off by default; enable dialog strings and permission box; $0.00 card with three
   options; local model path with Ollama; one real call shows the charge; a 402 shows one link.
 - **Style**: "Not enough history yet" before training; the change count; Reset.

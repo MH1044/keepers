@@ -1,0 +1,30 @@
+description = "Acceptance 6: for Lightroom Classic, frame 2 pick with 3 stars changes the element <xmp:Rating>2</xmp:Rating> to 3 in place; frame 3 pick gets rating 1 added with its xmlns:xmp declaration; frame 5 pick with no label keeps xmp:Label=\"Blue\" and its rating 2 becomes 1; three backups"
+fixture = "gen/export"
+copy_fixture = true
+before = [
+  ["decide", "{fixture}", "--frame", "0", "--frame", "1", "--frame", "2", "--frame", "3", "--frame", "4", "--frame", "5", "--frame", "6", "--frame", "7", "--frame", "8", "--flag", "none", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "2", "--frame", "3", "--frame", "5", "--flag", "pick", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "2", "--stars", "3", "--data-dir", "{tmp}"],
+]
+args = ["export", "{fixture}", "--target", "lightroom", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# Each expected file is made by hand from its planted input (export_set.rs; SHA-256 in truth.toml):
+# - IMG_0003.xmp (SIDECAR_ELEMENT): merge rule 3, an element with text content: only the text
+#   changes, 2 -> 3.
+# - IMG_0004.xmp (SIDECAR_NO_XMP_NAMESPACE): rule 4, xmp:Rating is absent and no prefix is bound
+#   to http://ns.adobe.com/xap/1.0/ at D, so ` xmlns:xmp="http://ns.adobe.com/xap/1.0/"` then
+#   ` xmp:Rating="1"` go right after D's last attribute (crs:Contrast2012="+10"), before its `>`.
+#   Rating 1: a pick with 0 stars takes unrated_pick_stars, default 1.
+# - IMG_0006.xmp (SIDECAR_LABELLED): rule 3, rating 2 -> 1 between its quotes; the frame has no
+#   label, so xmp:Label is not owned and stays "Blue" (Keepers never deletes a field).
+# - expected.json: three merges, three backups; export_id as in lightroom-new.
+
+[match]
+"/export_id" = '^[0-9a-f]{8}-\d{4}$'
+
+[files]
+"{fixture}/IMG_0003.xmp" = "expected/IMG_0003.xmp"
+"{fixture}/IMG_0004.xmp" = "expected/IMG_0004.xmp"
+"{fixture}/IMG_0006.xmp" = "expected/IMG_0006.xmp"

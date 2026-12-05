@@ -13,6 +13,8 @@ import type {
   CullSettings,
   CullUpdate,
   DecisionChange,
+  ExportOptions,
+  ExportPlan,
   Filter,
   FrameDetail,
   FramesPage,
@@ -25,6 +27,7 @@ import type {
   Settings,
   ShootOpened,
   ShootStatus,
+  UndoReport,
 } from './types'
 
 function toApiError(err: unknown): ApiError {
@@ -128,6 +131,20 @@ export function cullGet(shootId: string): Promise<CullSettings> {
 
 export function cullSet(shootId: string, settings: CullSettings): Promise<CullUpdate> {
   return call<CullUpdate>('cull_set', { shoot_id: shootId, settings })
+}
+
+/** Plans an export of an open shoot; nothing is written. The host keeps the plan for exportRun. */
+export function exportPlan(shootId: string, options: ExportOptions): Promise<ExportPlan> {
+  return call<ExportPlan>('export_plan', { shoot_id: shootId, options })
+}
+
+/** Runs a planned export as a job; its job-done event carries the report. */
+export function exportRun(planId: string): Promise<JobStarted> {
+  return call<JobStarted>('export_run', { plan_id: planId })
+}
+
+export function exportUndo(exportId: string): Promise<UndoReport> {
+  return call<UndoReport>('export_undo', { export_id: exportId })
 }
 
 export function modelsStatus(): Promise<ModelStatus[]> {

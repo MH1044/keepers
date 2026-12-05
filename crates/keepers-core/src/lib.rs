@@ -7,6 +7,7 @@
 pub mod cache;
 pub mod env;
 pub mod error;
+pub mod export;
 pub mod faces;
 pub mod group;
 pub mod ingest;

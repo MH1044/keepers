@@ -794,3 +794,84 @@ kbd {
   border: 1px solid var(--border);
   border-radius: 4px;
 }
+
+/* Export dialog */
+
+.export-form,
+.export-running,
+.export-result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.export-dialog .control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.export-dialog input[type='number'] {
+  width: 5em;
+}
+
+.export-dialog input.folder {
+  flex: 1;
+  min-width: 12em;
+  padding: 4px 6px;
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.target-help {
+  margin: 0;
+}
+
+.export-plan {
+  padding: 8px 10px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.export-plan p {
+  margin: 0;
+}
+
+.export-conflicts,
+.export-errors {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.export-conflicts:empty {
+  display: none;
+}
+
+.export-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.export-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px;
+  background: var(--banner-bg);
+  border: 1px solid var(--warning);
+  border-radius: 6px;
+}
+
+.export-confirm p {
+  flex-basis: 100%;
+  margin: 0;
+}

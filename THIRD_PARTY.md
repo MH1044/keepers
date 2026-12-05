@@ -24,6 +24,9 @@ push; `Cargo.lock` and `app/package-lock.json` list them with their versions.
 | rustls 0.23 (`ring`, `std`, `tls12`) | TLS for model downloads, with the `ring` crypto provider (ring: Apache-2.0 AND ISC) | Apache-2.0 OR ISC OR MIT | https://github.com/rustls/rustls |
 | rustls-native-certs 0.8 | the operating system's root certificates for model downloads, instead of a bundled list | Apache-2.0 OR ISC OR MIT | https://github.com/rustls/rustls-native-certs |
 | ctrlc 3 | Ctrl-C cancels a running `keepers` command cleanly | MIT OR Apache-2.0 | https://github.com/Detegr/rust-ctrlc |
+| quick-xml 0.42 | reading XMP sidecars event by event with their byte positions, so a merge replaces only Keepers' own values and copies every other byte | MIT | https://github.com/tafia/quick-xml |
+| libc 0.2 (Unix only) | `statvfs`: the free space at an export destination | MIT OR Apache-2.0 | https://github.com/rust-lang/libc |
+| windows-sys 0.61 (`Win32_Storage_FileSystem`, Windows only) | `GetDiskFreeSpaceExW`: the free space at an export destination | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | tauri 2 | the desktop host | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
 | tauri-build 2 | build script of the desktop host | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
 | tauri-plugin-dialog 2 | the native folder picker behind "Open folder…" | Apache-2.0 OR MIT | https://github.com/tauri-apps/plugins-workspace |

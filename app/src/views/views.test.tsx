@@ -376,6 +376,7 @@ describe('ModelsSetup (acceptance 14)', () => {
         job_id: 'job-7',
         ok: false,
         error: { code: 'offline', message: 'no connection' },
+        export: null,
       })
     })
     expect(
@@ -399,6 +400,7 @@ describe('ModelsSetup (acceptance 14)', () => {
         job_id: 'job-7',
         ok: false,
         error: { code: 'checksum_mismatch', message: 'The download of face-detector was damaged.' },
+        export: null,
       })
     })
     await waitFor(() =>

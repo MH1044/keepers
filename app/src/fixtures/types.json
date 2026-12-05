@@ -351,6 +351,78 @@
     "error": {
       "code": "offline",
       "message": "Models need a connection to download."
-    }
+    },
+    "export": null
+  },
+  "ExportPlan": {
+    "plan_id": "3f2a9c41d07b8e65",
+    "target": "lightroom",
+    "selection": "picks",
+    "frames": 9,
+    "sidecars_new": 5,
+    "sidecars_merged": 1,
+    "backups": 1,
+    "embedded_only": 2,
+    "conflicts": [
+      {
+        "path": "IMG_0008.DNG",
+        "code": "embedded_only",
+        "message": "IMG_0008.DNG: Lightroom Classic reads ratings inside JPEG and DNG files, not from sidecars; not written."
+      }
+    ],
+    "copies": 0,
+    "moves": 0,
+    "bytes": 0,
+    "destination": null,
+    "summary": "Will write 5 new sidecars and update 1 (backing up 1). No original file is changed."
+  },
+  "ExportConflict": {
+    "path": "IMG_0007.CR3",
+    "code": "sidecar_unreadable",
+    "message": "IMG_0007.CR3: the existing sidecar is not valid XMP; left unchanged."
+  },
+  "ExportReport": {
+    "export_id": "5c1f0e9a-0001",
+    "written": 5,
+    "merged": 1,
+    "backed_up": 1,
+    "copied": 0,
+    "moved": 0,
+    "skipped": [
+      {
+        "path": "IMG_0007.CR3",
+        "code": "sidecar_unreadable"
+      }
+    ],
+    "errors": [
+      {
+        "path": "IMG_0001.CR3",
+        "code": "copy_verify_failed",
+        "message": "IMG_0001.CR3: the copy did not match the original and was removed."
+      }
+    ],
+    "cancelled": false
+  },
+  "ExportSkip": {
+    "path": "IMG_0001.CR3",
+    "code": "already_there"
+  },
+  "ExportFileError": {
+    "path": "IMG_0001.CR3",
+    "code": "move_verify_failed",
+    "message": "IMG_0001.CR3: the copy did not match the original, so the original was kept."
+  },
+  "UndoReport": {
+    "export_id": "5c1f0e9a-0001",
+    "restored": 1,
+    "removed": 4,
+    "moved_back": 0,
+    "errors": [
+      {
+        "path": "/photos/wedding/IMG_0002.xmp",
+        "code": "undo_conflict",
+        "message": "/photos/wedding/IMG_0002.xmp changed after the export; left as it is."
+      }
+    ]
   }
 }

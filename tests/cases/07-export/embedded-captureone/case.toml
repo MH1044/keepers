@@ -1,0 +1,21 @@
+description = "Acceptance 9: frames 7 (IMG_0008.DNG) and 8 (IMG_0009.JPG) pick, exported for Capture One, which writes JPEG and DNG frames: IMG_0008.xmp and IMG_0009.xmp are written"
+fixture = "gen/export"
+copy_fixture = true
+before = [
+  ["decide", "{fixture}", "--frame", "0", "--frame", "1", "--frame", "2", "--frame", "3", "--frame", "4", "--frame", "5", "--frame", "6", "--frame", "7", "--frame", "8", "--flag", "none", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "7", "--frame", "8", "--flag", "pick", "--data-dir", "{tmp}"],
+]
+args = ["export", "{fixture}", "--target", "captureone", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# - expected/*.xmp: the Adobe template without a label (Scope 3), rating 1 (unrated_pick_stars),
+#   named <stem>.xmp beside the primary.
+# - expected.json: two new sidecars; export_id as in lightroom-new.
+
+[match]
+"/export_id" = '^[0-9a-f]{8}-\d{4}$'
+
+[files]
+"{fixture}/IMG_0008.xmp" = "expected/IMG_0008.xmp"
+"{fixture}/IMG_0009.xmp" = "expected/IMG_0009.xmp"

@@ -4,14 +4,17 @@
 //! decision changes and what an error says are answered by `keepers_core::view`.
 
 use keepers_core::env::CancelToken;
+use keepers_core::export::{self, RealFs};
 use keepers_core::progress::NoProgress;
 use keepers_core::view;
 
 pub use keepers_core::view::{
     ApiError, AppInfo, AutoView, ChangedFrame, Components, CullSettings, CullSummary, CullUpdate,
-    DecisionChange, Exif, FaceBox, FileProblem, Filter, Flag, FrameDecision, FrameDetail, FrameRow,
-    FramesPage, GroupDetail, JobDone, JobStarted, Label, Matched, ModelStatus, ProgressEvent,
-    Reason, RecentShoot, Settings, ShootOpened, ShootStatus, Source,
+    DecisionChange, Exif, ExportConflict, ExportFileError, ExportOptions, ExportReport, ExportSkip,
+    FaceBox, FileProblem, Filter, Flag, FrameDecision, FrameDetail, FrameRow, FramesPage,
+    GroupDetail, JobDone, JobStarted, Label, Matched, ModelStatus, PlanDocument, ProgressEvent,
+    Reason, RecentShoot, RejectAs, Selection, Settings, ShootOpened, ShootStatus, SidecarPlace,
+    Source, Target, UndoReport,
 };
 
 use crate::state::{AppState, lock};
@@ -187,6 +190,48 @@ pub fn cull_set(
         &CancelToken::new(),
     )?;
     lock(&slot.state).apply_cull(analysis)
+}
+
+/// Plans an export of an open shoot and keeps the plan as the shoot's latest; nothing is
+/// written. `not_ready` until an analysis finished and while one runs, `invalid_argument` for
+/// options that cannot be planned, then the plan's own refusals.
+pub fn export_plan(
+    state: &AppState,
+    shoot_id: &str,
+    options: &ExportOptions,
+) -> Result<PlanDocument, ApiError> {
+    let slot = state.slot(shoot_id)?;
+    if state.analysis_job(shoot_id).is_some() || !lock(&slot.state).is_analysed() {
+        return Err(ApiError::not_ready());
+    }
+    view::check_export_options(options)?;
+    let source = lock(&slot.state).export_source();
+    let plan =
+        export::plan_export(&source, options, &RealFs).map_err(|e| ApiError::from_export(&e))?;
+    let document = plan.document().clone();
+    state.keep_plan(shoot_id, plan);
+    Ok(document)
+}
+
+/// Runs a kept plan as a job; `plan_stale` (checked before the job starts) when its files
+/// changed, `not_found` when no kept plan has this id.
+pub fn export_run(state: &AppState, plan_id: &str) -> Result<JobStarted, ApiError> {
+    let plan = state
+        .kept_plan(plan_id)
+        .ok_or_else(|| ApiError::not_found(format!("no export plan {plan_id}")))?;
+    export::check_plan(&plan, &RealFs).map_err(|e| ApiError::from_export(&e))?;
+    state.start_export(plan).map(|job_id| JobStarted { job_id })
+}
+
+/// Undoes an export.
+pub fn export_undo(state: &AppState, export_id: &str) -> Result<UndoReport, ApiError> {
+    export::undo_export(
+        &state.config().data,
+        export_id,
+        &state.config().env,
+        &RealFs,
+    )
+    .map_err(|e| ApiError::from_export(&e))
 }
 
 /// Every model of the registry with its state, in registry order.
@@ -375,6 +420,34 @@ pub mod handlers {
     }
 
     #[tauri::command(rename_all = "snake_case")]
+    pub async fn export_plan(
+        state: State<'_, AppState>,
+        shoot_id: String,
+        options: ExportOptions,
+    ) -> Result<PlanDocument, ApiError> {
+        let state = state.inner().clone();
+        blocking(move || super::export_plan(&state, &shoot_id, &options)).await
+    }
+
+    #[tauri::command(rename_all = "snake_case")]
+    pub async fn export_run(
+        state: State<'_, AppState>,
+        plan_id: String,
+    ) -> Result<JobStarted, ApiError> {
+        let state = state.inner().clone();
+        blocking(move || super::export_run(&state, &plan_id)).await
+    }
+
+    #[tauri::command(rename_all = "snake_case")]
+    pub async fn export_undo(
+        state: State<'_, AppState>,
+        export_id: String,
+    ) -> Result<UndoReport, ApiError> {
+        let state = state.inner().clone();
+        blocking(move || super::export_undo(&state, &export_id)).await
+    }
+
+    #[tauri::command(rename_all = "snake_case")]
     pub fn models_status(state: State<'_, AppState>) -> Vec<ModelStatus> {
         super::models_status(&state)
     }
@@ -495,7 +568,7 @@ mod tests {
         let done = sink.wait_job_done(&job, wait).unwrap();
         assert_eq!(
             done,
-            serde_json::json!({"job_id": job, "ok": true, "error": null})
+            serde_json::json!({"job_id": job, "ok": true, "error": null, "export": null})
         );
         let status = shoot_status(&state, &id).unwrap();
         assert!(status.analysed);
@@ -589,6 +662,85 @@ mod tests {
         assert_eq!(progress[0].1["stage"], "download");
         assert_eq!(progress[0].1["done"], 0);
         assert_eq!(progress[0].1["job_id"], job.as_str());
+    }
+
+    #[test]
+    fn an_export_is_planned_after_analysis_run_as_a_job_and_undone() {
+        let fixture =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/gen/basic");
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("basic");
+        std::fs::create_dir_all(&folder).unwrap();
+        for entry in std::fs::read_dir(&fixture).unwrap() {
+            let entry = entry.unwrap();
+            if entry.path().extension().is_some_and(|e| e == "jpg") {
+                std::fs::copy(entry.path(), folder.join(entry.file_name())).unwrap();
+            }
+        }
+        let (state, sink) = state(&dir.path().join("data"));
+        let wait = std::time::Duration::from_secs(300);
+        let opened = shoot_open(&state, folder.to_str().unwrap()).unwrap();
+        let id = opened.shoot_id.clone();
+        let all = ExportOptions {
+            target: Target::CaptureOne,
+            selection: Selection::All,
+            ..ExportOptions::default()
+        };
+        let e = export_plan(&state, &id, &all).unwrap_err();
+        assert_eq!(
+            (e.code.as_str(), e.message.as_str()),
+            ("not_ready", "Available when analysis finishes.")
+        );
+        let job = analysis_start(&state, &id).unwrap().job_id;
+        assert_eq!(sink.wait_job_done(&job, wait).unwrap()["ok"], true);
+
+        let both = ExportOptions {
+            copy_to: Some(dir.path().join("a")),
+            move_to: Some(dir.path().join("b")),
+            ..all.clone()
+        };
+        assert_eq!(
+            export_plan(&state, &id, &both).unwrap_err().code,
+            "invalid_argument"
+        );
+        let inside = ExportOptions {
+            copy_to: Some(folder.join("out")),
+            ..all.clone()
+        };
+        assert_eq!(
+            export_plan(&state, &id, &inside).unwrap_err().code,
+            "destination_inside_source"
+        );
+        assert_eq!(
+            export_run(&state, "0123456789abcdef").unwrap_err().code,
+            "not_found"
+        );
+
+        let plan = export_plan(&state, &id, &all).unwrap();
+        assert_eq!(plan.frames, 3);
+        assert_eq!(plan.sidecars_new, 3);
+        let job = export_run(&state, &plan.plan_id).unwrap().job_id;
+        let done = sink.wait_job_done(&job, wait).unwrap();
+        assert_eq!(done["ok"], true, "{done}");
+        assert_eq!(done["error"], serde_json::Value::Null);
+        assert_eq!(done["export"]["written"], 3);
+        let export_id = done["export"]["export_id"].as_str().unwrap().to_string();
+        // The plan ran: its sidecars now exist, so it is stale.
+        assert_eq!(
+            export_run(&state, &plan.plan_id).unwrap_err().code,
+            "plan_stale"
+        );
+
+        let undone = export_undo(&state, &export_id).unwrap();
+        assert_eq!(undone.removed, 3);
+        assert_eq!(
+            export_undo(&state, &export_id).unwrap_err().code,
+            "already_undone"
+        );
+        assert_eq!(
+            export_undo(&state, "nope-0001").unwrap_err().code,
+            "not_found"
+        );
     }
 
     #[test]

@@ -1,0 +1,17 @@
+{
+  "schema": "keepers.export.plan/1",
+  "plan_id": "(16 hex digits, see [match])",
+  "target": "lightroom",
+  "selection": "picks",
+  "frames": 2,
+  "sidecars_new": 1,
+  "sidecars_merged": 1,
+  "backups": 1,
+  "embedded_only": 0,
+  "conflicts": [],
+  "copies": 0,
+  "moves": 0,
+  "bytes": 0,
+  "destination": null,
+  "summary": "Will write 1 new sidecars and update 1 (backing up 1). No original file is changed."
+}

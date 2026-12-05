@@ -28,6 +28,10 @@ struct Case {
     fixture: Option<String>,
     #[serde(default)]
     copy_fixture: bool,
+    /// Commands run before `args`, in order, with the same substitutions and environment; each
+    /// must exit 0 (export cases set decisions with `keepers decide` this way).
+    #[serde(default)]
+    before: Vec<Vec<String>>,
     args: Vec<String>,
     exit_code: i32,
     stdout: Option<String>,
@@ -150,6 +154,21 @@ fn skip_reason(case: &Case, root: &Path) -> Option<String> {
     None
 }
 
+/// Why a `before` step failed: it must exit 0. The message shows the command, its exit code,
+/// stdout and stderr.
+fn before_failure(args: &[String], output: &std::process::Output) -> Option<String> {
+    let exit = output.status.code().unwrap_or(-1);
+    if exit == 0 {
+        return None;
+    }
+    Some(format!(
+        "before step `keepers {}` exited {exit}, not 0\n    stdout: {}\n    stderr: {}",
+        args.join(" "),
+        String::from_utf8_lossy(&output.stdout).trim(),
+        String::from_utf8_lossy(&output.stderr).trim()
+    ))
+}
+
 /// Runs one case; returns its failures (empty when it passed).
 fn run_case(root: &Path, case_dir: &Path, update: bool) -> Result<Vec<String>, String> {
     let case_text = fs::read_to_string(case_dir.join("case.toml"))
@@ -192,24 +211,43 @@ fn run_case(root: &Path, case_dir: &Path, update: bool) -> Result<Vec<String>, S
         }
         Ok(out)
     };
+    let mut environment = Vec::new();
+    for (key, value) in &case.env {
+        environment.push((key.clone(), substitute(value)?));
+    }
+    // Every command of the case, `before` steps included, runs the same way.
+    let keepers = |args: &[String]| -> Result<std::process::Output, String> {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_keepers"));
+        command
+            .args(args)
+            .current_dir(root)
+            .env("KEEPERS_FIXED_CLOCK", DEFAULT_FIXED_CLOCK)
+            .env("KEEPERS_DATA_DIR", &data_dir);
+        for (key, value) in &environment {
+            command.env(key, value);
+        }
+        command
+            .output()
+            .map_err(|e| format!("running keepers: {e}"))
+    };
+
+    for step in &case.before {
+        let step_args = step
+            .iter()
+            .map(|a| substitute(a))
+            .collect::<Result<Vec<_>, _>>()?;
+        let output = keepers(&step_args)?;
+        if let Some(message) = before_failure(&step_args, &output) {
+            return Err(message);
+        }
+    }
+
     let args = case
         .args
         .iter()
         .map(|a| substitute(a))
         .collect::<Result<Vec<_>, _>>()?;
-
-    let mut command = Command::new(env!("CARGO_BIN_EXE_keepers"));
-    command
-        .args(&args)
-        .current_dir(root)
-        .env("KEEPERS_FIXED_CLOCK", DEFAULT_FIXED_CLOCK)
-        .env("KEEPERS_DATA_DIR", &data_dir);
-    for (key, value) in &case.env {
-        command.env(key, substitute(value)?);
-    }
-    let output = command
-        .output()
-        .map_err(|e| format!("running keepers: {e}"))?;
+    let output = keepers(&args)?;
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
 
@@ -340,6 +378,60 @@ fn golden_cases() {
         report.len(),
         report.join("\n")
     );
+}
+
+#[test]
+fn before_steps_parse_and_default_to_none() {
+    let with_steps: Case = toml::from_str(
+        r#"
+description = "d"
+fixture = "gen/export"
+copy_fixture = true
+before = [["decide", "{fixture}", "--frame", "0", "--flag", "pick"], ["decide", "{fixture}", "--frame", "0", "--stars", "4"]]
+args = ["export", "{fixture}"]
+exit_code = 0
+"#,
+    )
+    .expect("a case with before steps parses");
+    assert_eq!(
+        with_steps.before,
+        [
+            ["decide", "{fixture}", "--frame", "0", "--flag", "pick"],
+            ["decide", "{fixture}", "--frame", "0", "--stars", "4"],
+        ]
+    );
+    let without: Case = toml::from_str("description = \"d\"\nargs = []\nexit_code = 0\n")
+        .expect("a case without before steps parses");
+    assert!(without.before.is_empty());
+    // deny_unknown_fields still holds.
+    assert!(
+        toml::from_str::<Case>("description = \"d\"\nargs = []\nexit_code = 0\nbefor = []\n")
+            .is_err()
+    );
+}
+
+#[test]
+fn a_failing_before_step_names_the_command_its_exit_code_and_output() {
+    let output = Command::new(env!("CARGO_BIN_EXE_keepers"))
+        .args(["no-such-command", "--json"])
+        .env("KEEPERS_FIXED_CLOCK", DEFAULT_FIXED_CLOCK)
+        .output()
+        .expect("keepers runs");
+    let args = ["no-such-command".to_string(), "--json".to_string()];
+    let message = before_failure(&args, &output).expect("exit 1 is a failure");
+    assert!(
+        message.starts_with("before step `keepers no-such-command --json` exited 1, not 0"),
+        "{message}"
+    );
+    assert!(message.contains("stdout: {"), "{message}");
+    assert!(message.contains("unknown command"), "{message}");
+    assert!(message.contains("stderr:"), "{message}");
+
+    let ok = Command::new(env!("CARGO_BIN_EXE_keepers"))
+        .args(["--version", "--json"])
+        .output()
+        .expect("keepers runs");
+    assert_eq!(before_failure(&["--version".to_string()], &ok), None);
 }
 
 #[test]

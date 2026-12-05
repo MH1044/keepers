@@ -1,0 +1,12 @@
+{
+  "schema": "keepers.export.report/1",
+  "export_id": "e6104435-0001",
+  "written": 0,
+  "merged": 1,
+  "backed_up": 1,
+  "copied": 0,
+  "moved": 0,
+  "skipped": [],
+  "errors": [],
+  "cancelled": false
+}

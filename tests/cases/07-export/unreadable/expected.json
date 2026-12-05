@@ -1,0 +1,17 @@
+{
+  "schema": "keepers.export.report/1",
+  "export_id": "e6104435-0001",
+  "written": 0,
+  "merged": 0,
+  "backed_up": 0,
+  "copied": 0,
+  "moved": 0,
+  "skipped": [
+    {
+      "path": "IMG_0007.CR3",
+      "code": "sidecar_unreadable"
+    }
+  ],
+  "errors": [],
+  "cancelled": false
+}

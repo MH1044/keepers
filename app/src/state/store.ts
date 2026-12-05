@@ -109,7 +109,7 @@ export interface StoreState {
   compareRows: FrameRow[] // rows of a group opened in compare
   revision: number // grows when the core's analysis or cull changed
   notice: string | null
-  panel: 'none' | 'settings' | 'problems'
+  panel: 'none' | 'settings' | 'problems' | 'export'
   setupDismissed: boolean
 }
 
@@ -267,7 +267,8 @@ export class Store {
         this.openFolder()
         return
       case 'openExport':
-        // The export dialog comes with export (module 07).
+        // The export dialog, over the open shoot.
+        if (this.state.screen === 'shoot' && this.state.shoot) this.set({ panel: 'export' })
         return
     }
   }
@@ -551,18 +552,24 @@ export class Store {
 
   private progress = (event: ProgressEvent): void => {
     this.jobStages.set(event.job_id, event.stage)
+    // An export shows its progress in the export dialog, not in the status bar.
+    if (event.stage === 'export') return
     this.set({ job: event })
   }
 
   private jobDone = (event: JobDone): void => {
     const download = this.jobStages.get(event.job_id) === 'download'
+    // The export dialog shows how its job ended.
+    const exported =
+      this.jobStages.get(event.job_id) === 'export' || (event.export ?? null) !== null
     const fromBanner = event.job_id === this.downloadJob
     this.jobStages.delete(event.job_id)
     if (fromBanner) this.downloadJob = null
     const patch: Partial<StoreState> = {}
     if (this.state.job?.job_id === event.job_id) patch.job = null
     if (this.state.analysisJob === event.job_id) patch.analysisJob = null
-    if (!event.ok && event.error && event.error.code !== 'cancelled' && (!download || fromBanner)) {
+    const shown = !download || fromBanner
+    if (!event.ok && event.error && event.error.code !== 'cancelled' && shown && !exported) {
       patch.notice = event.error.code === 'offline' ? OFFLINE_TEXT : event.error.message
     }
     this.set(patch)

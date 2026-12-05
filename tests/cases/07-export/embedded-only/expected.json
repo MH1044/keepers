@@ -1,0 +1,28 @@
+{
+  "schema": "keepers.export.plan/1",
+  "plan_id": "(16 hex digits, see [match])",
+  "target": "lightroom",
+  "selection": "picks",
+  "frames": 2,
+  "sidecars_new": 0,
+  "sidecars_merged": 0,
+  "backups": 0,
+  "embedded_only": 2,
+  "conflicts": [
+    {
+      "path": "IMG_0008.DNG",
+      "code": "embedded_only",
+      "message": "IMG_0008.DNG: Lightroom Classic reads ratings inside JPEG and DNG files, not from sidecars; not written."
+    },
+    {
+      "path": "IMG_0009.JPG",
+      "code": "embedded_only",
+      "message": "IMG_0009.JPG: Lightroom Classic reads ratings inside JPEG and DNG files, not from sidecars; not written."
+    }
+  ],
+  "copies": 0,
+  "moves": 0,
+  "bytes": 0,
+  "destination": null,
+  "summary": "Will write 0 new sidecars and update 0 (backing up 0). No original file is changed."
+}

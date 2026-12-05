@@ -1,0 +1,21 @@
+description = "Acceptance 2: frame 0 reject, --select picks-and-rejects, exported for Lightroom Classic with the target's default reject_as (red) gets IMG_0001.xmp with xmp:Rating=\"0\" and xmp:Label=\"Red\""
+fixture = "gen/export"
+copy_fixture = true
+before = [
+  ["decide", "{fixture}", "--frame", "0", "--frame", "1", "--frame", "2", "--frame", "3", "--frame", "4", "--frame", "5", "--frame", "6", "--frame", "7", "--frame", "8", "--flag", "none", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "0", "--flag", "reject", "--data-dir", "{tmp}"],
+]
+args = ["export", "{fixture}", "--target", "lightroom", "--select", "picks-and-rejects", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# - expected/IMG_0001.xmp: the Adobe template of Scope 3 with rating 0 and the label Red: the
+#   default reject_as of lightroom is red, "rating 0 and xmp:Label=\"Red\"" (Scope 1 and 2,
+#   Planning rules: red gives 0 and Red, whatever the frame's stars and label).
+# - expected.json: one new sidecar; export_id as in lightroom-new.
+
+[match]
+"/export_id" = '^[0-9a-f]{8}-\d{4}$'
+
+[files]
+"{fixture}/IMG_0001.xmp" = "expected/IMG_0001.xmp"

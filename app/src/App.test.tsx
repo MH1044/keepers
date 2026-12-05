@@ -1,7 +1,16 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import type { CullSettings, FrameRow, FramesPage, ShootStatus } from './types'
+import type {
+  CullSettings,
+  ExportPlan,
+  ExportReport,
+  FrameRow,
+  FramesPage,
+  JobDone,
+  ProgressEvent,
+  ShootStatus,
+} from './types'
 
 const SHOOT = 'c88d5fcfffcfe2db1c417d29b322542d'
 
@@ -69,6 +78,10 @@ const api = vi.hoisted(() => ({
   onJobDone: vi.fn(),
   onDropFolder: vi.fn(),
   pickFolder: vi.fn(),
+  cancelJob: vi.fn(),
+  exportPlan: vi.fn(),
+  exportRun: vi.fn(),
+  exportUndo: vi.fn(),
   imageUrl: vi.fn(
     (kind: string, shoot: string, frame: string) => `test://${kind}/${shoot}/${frame}`,
   ),
@@ -225,5 +238,169 @@ describe('Decisions from the keyboard', () => {
     select.focus()
     fireEvent.keyDown(select, { key: 'x' })
     expect(api.setDecision).not.toHaveBeenCalled()
+  })
+})
+
+// docs/modules/07-export.md, Window: Ctrl+E opens the export dialog over an open shoot, Escape
+// closes it only when nothing runs, export progress shows in the dialog and not in the status bar,
+// and Ctrl+E is in the shortcut list.
+describe('The export dialog in the window', () => {
+  const PLAN: ExportPlan = {
+    plan_id: '3f2a9c41d07b8e65',
+    target: 'lightroom',
+    selection: 'picks',
+    frames: 2,
+    sidecars_new: 1,
+    sidecars_merged: 1,
+    backups: 1,
+    embedded_only: 0,
+    conflicts: [],
+    copies: 0,
+    moves: 0,
+    bytes: 0,
+    destination: null,
+    summary: 'Will write 1 new sidecars and update 1 (backing up 1). No original file is changed.',
+  }
+
+  const REPORT: ExportReport = {
+    export_id: 'c88d5fcf-0001',
+    written: 1,
+    merged: 1,
+    backed_up: 1,
+    copied: 0,
+    moved: 0,
+    skipped: [],
+    errors: [],
+    cancelled: false,
+  }
+
+  // Every handler subscribed with api.onProgress and api.onJobDone, the store's and the dialog's.
+  const listeners: {
+    progress: ((e: ProgressEvent) => void)[]
+    done: ((e: JobDone) => void)[]
+  } = { progress: [], done: [] }
+
+  beforeEach(() => {
+    listeners.progress = []
+    listeners.done = []
+    api.onProgress.mockImplementation(async (handler: (e: ProgressEvent) => void) => {
+      listeners.progress.push(handler)
+      return () => {}
+    })
+    api.onJobDone.mockImplementation(async (handler: (e: JobDone) => void) => {
+      listeners.done.push(handler)
+      return () => {}
+    })
+    api.cancelJob.mockResolvedValue(undefined)
+    api.exportPlan.mockResolvedValue(PLAN)
+    api.exportRun.mockResolvedValue({ job_id: 'job-9' })
+  })
+
+  function pressCtrlE() {
+    fireEvent.keyDown(window, { key: 'e', ctrlKey: true })
+  }
+
+  async function openShoot() {
+    api.appInfo.mockResolvedValue({
+      version: '0.1.0',
+      models: [],
+      accelerators: ['cpu'],
+      open_on_start: '/photos/wedding-mini',
+    })
+    render(<App />)
+    await screen.findByTestId('cell-0')
+  }
+
+  // Opens the dialog with Ctrl+E, plans with the default options and starts the export.
+  async function startExport(): Promise<HTMLElement> {
+    await act(async () => {
+      pressCtrlE()
+    })
+    const dialog = await screen.findByRole('dialog', { name: 'Export' })
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Preview' }))
+    })
+    expect(api.exportPlan).toHaveBeenCalledWith(SHOOT, expect.anything())
+    const exportButton = within(dialog).getByRole('button', { name: 'Export' }) as HTMLButtonElement
+    await waitFor(() => expect(exportButton.disabled).toBe(false))
+    await act(async () => {
+      fireEvent.click(exportButton)
+    })
+    expect(api.exportRun).toHaveBeenCalledWith(PLAN.plan_id)
+    await within(dialog).findByText(/Exporting…/)
+    return dialog
+  }
+
+  it('Ctrl+E opens the export dialog when a shoot is open, and not on Home', async () => {
+    render(<App />)
+    await screen.findByText(
+      'Open a folder of photos to start. Keepers never changes your original files.',
+    )
+    await act(async () => {
+      pressCtrlE()
+    })
+    expect(screen.queryByRole('dialog', { name: 'Export' })).toBeNull()
+
+    api.pickFolder.mockResolvedValue('/photos/wedding-mini')
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Open folder…' }))
+    })
+    await screen.findByTestId('cell-0')
+    expect(screen.queryByRole('dialog', { name: 'Export' })).toBeNull()
+    await act(async () => {
+      pressCtrlE()
+    })
+    expect(await screen.findByRole('dialog', { name: 'Export' })).toBeDefined()
+  })
+
+  it('Escape does not close the export dialog while an export runs, and closes it after', async () => {
+    await openShoot()
+    await startExport()
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Escape' })
+    })
+    expect(screen.getByRole('dialog', { name: 'Export' })).toBeDefined()
+    expect(screen.getByText(/Exporting…/)).toBeDefined()
+
+    await act(async () => {
+      listeners.done.forEach((handler) =>
+        handler({ job_id: 'job-9', ok: true, error: null, export: REPORT }),
+      )
+    })
+    expect(await screen.findByTestId('export-report')).toBeDefined()
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Escape' })
+    })
+    expect(screen.queryByRole('dialog', { name: 'Export' })).toBeNull()
+  })
+
+  it('export progress shows in the dialog, not in the status bar', async () => {
+    await openShoot()
+    const bar = screen.getByTestId('status-bar')
+    await within(bar).findByText('40 frames · 0 picks · 0 rejects')
+    const dialog = await startExport()
+    // The window's store and the dialog both listen to progress.
+    expect(listeners.progress.length).toBeGreaterThanOrEqual(2)
+    await act(async () => {
+      listeners.progress.forEach((handler) =>
+        handler({ job_id: 'job-9', stage: 'export', done: 1, total: 2 }),
+      )
+    })
+    expect(within(dialog).getByText(/Exporting…/)).toBeDefined()
+    expect(bar.textContent).toBe('40 frames · 0 picks · 0 rejects')
+    expect(within(bar).queryByRole('button', { name: 'Cancel' })).toBeNull()
+  })
+
+  it('Ctrl+E is in the keyboard shortcut list', async () => {
+    render(<App />)
+    await screen.findByText(
+      'Open a folder of photos to start. Keepers never changes your original files.',
+    )
+    await act(async () => {
+      fireEvent.keyDown(window, { key: '?' })
+    })
+    const shortcuts = screen.getByRole('dialog', { name: 'Keyboard shortcuts' })
+    const row = within(shortcuts).getByRole('rowheader', { name: 'Ctrl+E' }).closest('tr')
+    expect(row?.textContent?.toLowerCase()).toContain('export')
   })
 })

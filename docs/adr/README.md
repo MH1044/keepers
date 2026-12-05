@@ -10,7 +10,7 @@ record is never edited; a change is a new record that supersedes it. `template.m
 | [0002](0002-licence.md) | MIT OR Apache-2.0, with a licence gate that refuses copyleft dependencies | Accepted |
 | [0003](0003-storage.md) | Derived SQLite cache plus an append-only decision journal; originals never written; sidecars only on Export | Accepted |
 | [0004](0004-model-set.md) | YuNet, MediaPipe face landmarks with the eye aspect ratio, CLIP ViT-B/32; no aesthetic model in v1 | Accepted |
-| [0005](0005-sidecars-per-editor.md) | Sidecar naming, rating, label and reject mapping and merge rules per editor | Proposed until module 07 |
+| [0005](0005-sidecars-per-editor.md) | Sidecar naming, rating, label and reject mapping and merge rules per editor | Accepted |
 | [0006](0006-identity.md) | Content fingerprints for files, frames and shoots | Accepted |
 | [0007](0007-second-opinion-route.md) | Second opinions as chat-completions image parts on `publik-balanced`; the Gemini `publik-vision` route only if the probe says so | Proposed until module 09 |
 

@@ -3,6 +3,7 @@ import { isFiltered } from './state/filters'
 import { rowAt, rowOf, Store, type StoreState } from './state/store'
 import { Compare } from './views/Compare'
 import { CullPanel } from './views/CullPanel'
+import { ExportDialog } from './views/ExportDialog'
 import { FilterBar, Grid, NoMatches } from './views/Grid'
 import { Home } from './views/Home'
 import { Loupe } from './views/Loupe'
@@ -43,6 +44,7 @@ const SHORTCUTS: [string, string][] = [
   [`${CTRL}+Z / ${CTRL}+Shift+Z`, 'undo / redo'],
   ['Esc', 'back to grid; clear selection'],
   ['?', 'shortcut overlay'],
+  [`${CTRL}+E`, 'export'],
   [`${CTRL}+O`, 'open folder'],
 ]
 
@@ -182,8 +184,10 @@ export default function App() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (typing(event.target) || MODIFIERS.has(event.key)) return
       if ((event.key === ' ' || event.key === 'Enter') && onButton(event.target)) return
-      if (store.getState().panel !== 'none') {
-        if (event.key === 'Escape') store.closePanel()
+      const panel = store.getState().panel
+      if (panel !== 'none') {
+        // The export dialog decides itself: Escape does not close it while an export runs.
+        if (event.key === 'Escape' && panel !== 'export') store.closePanel()
         return
       }
       const ctrl = event.ctrlKey || event.metaKey
@@ -247,6 +251,9 @@ export default function App() {
         <Settings onClose={store.closePanel} onSaved={store.settingsSaved} />
       )}
       {state.panel === 'problems' && <Problems state={state} onClose={store.closePanel} />}
+      {state.panel === 'export' && state.shoot && (
+        <ExportDialog shootId={state.shoot.shoot_id} onClose={store.closePanel} />
+      )}
     </div>
   )
 }

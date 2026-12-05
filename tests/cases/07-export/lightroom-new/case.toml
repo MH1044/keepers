@@ -1,0 +1,28 @@
+description = "Acceptance 1: frame 0 (IMG_0001.CR3 + IMG_0001.JPG, one sidecar for the pair) pick with the green label, exported for Lightroom Classic, gets IMG_0001.xmp equal to the Adobe template byte for byte; the report counts written 1"
+fixture = "gen/export"
+copy_fixture = true
+before = [
+  ["decide", "{fixture}", "--frame", "0", "--frame", "1", "--frame", "2", "--frame", "3", "--frame", "4", "--frame", "5", "--frame", "6", "--frame", "7", "--frame", "8", "--flag", "none", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "0", "--flag", "pick", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "0", "--label", "green", "--data-dir", "{tmp}"],
+]
+args = ["export", "{fixture}", "--target", "lightroom", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+# {tmp}/models does not exist: no face or similarity model, so the cull runs without them. Every
+# frame's flag is set to none first, so no automatic flag counts.
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# Where each expected value comes from (docs/modules/07-export.md):
+# - expected/IMG_0001.xmp: the Adobe template of Scope 3, "a pick with 0 stars and a green label":
+#   the frame has 0 stars, so it is written with unrated_pick_stars, default 1 (Scope 2), and the
+#   label Green. Lightroom's sidecar is <stem>.xmp beside the primary; a RAW + JPEG pair has one.
+# - expected.json: the keepers.export.report/1 document; one new sidecar, nothing merged, backed
+#   up, copied or moved, nothing skipped, no error. export_id: the shoot id's first 8 hex digits
+#   (shoot_id e61044359842da1851c30a6b3ce17b2a in tests/fixtures/gen/export/truth.toml), then
+#   0001 for the shoot's first export; matched by its shape.
+
+[match]
+"/export_id" = '^[0-9a-f]{8}-\d{4}$'
+
+[files]
+"{fixture}/IMG_0001.xmp" = "expected/IMG_0001.xmp"

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::error::ApiError;
+use crate::export::ExportReport;
 use crate::ingest::Matched;
 use crate::journal::{FrameDecision, Label};
 use crate::models::ModelStatus;
@@ -253,12 +254,14 @@ impl ProgressEvent {
     }
 }
 
-/// The `keepers://job-done` payload: `{job_id, ok, error}`, `error` null when it worked.
+/// The `keepers://job-done` payload: `{job_id, ok, error, export}`, `error` null when it worked,
+/// `export` the report of an export job (null for analysis and model jobs).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JobDone {
     pub job_id: String,
     pub ok: bool,
     pub error: Option<ApiError>,
+    pub export: Option<ExportReport>,
 }
 
 impl JobDone {
@@ -268,6 +271,15 @@ impl JobDone {
             job_id: job_id.to_string(),
             ok: result.is_ok(),
             error: result.as_ref().err().cloned(),
+            export: None,
+        }
+    }
+
+    /// The same payload carrying an export job's report.
+    pub fn with_export(self, report: Option<ExportReport>) -> JobDone {
+        JobDone {
+            export: report,
+            ..self
         }
     }
 }
@@ -444,7 +456,7 @@ mod tests {
         assert!(ProgressEvent::of("job-1", &end).is_none());
         assert_eq!(
             serde_json::to_value(JobDone::of("job-1", &Ok(()))).unwrap(),
-            json!({"job_id": "job-1", "ok": true, "error": null})
+            json!({"job_id": "job-1", "ok": true, "error": null, "export": null})
         );
         let failed = JobDone::of(
             "job-2",
@@ -453,7 +465,23 @@ mod tests {
         assert_eq!(
             serde_json::to_value(failed).unwrap(),
             json!({"job_id": "job-2", "ok": false,
-                   "error": {"code": "cancelled", "message": "The scan was cancelled."}})
+                   "error": {"code": "cancelled", "message": "The scan was cancelled."},
+                   "export": null})
         );
+        let report = ExportReport {
+            export_id: "5c1f0e9a-0001".into(),
+            written: 1,
+            merged: 0,
+            backed_up: 0,
+            copied: 0,
+            moved: 0,
+            skipped: Vec::new(),
+            errors: Vec::new(),
+            cancelled: false,
+        };
+        let exported = JobDone::of("job-3", &Ok(())).with_export(Some(report));
+        let value = serde_json::to_value(exported).unwrap();
+        assert_eq!(value["export"]["export_id"], "5c1f0e9a-0001");
+        assert_eq!(value["ok"], true);
     }
 }

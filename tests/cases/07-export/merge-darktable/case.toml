@@ -1,0 +1,26 @@
+description = "Acceptance 6: frame 4 pick with 2 stars and the green label, --target darktable, merges into the planted IMG_0005.CR3.xmp: rating 1 -> 2, and the self-closing Description is opened with the colorlabels block; one backup"
+fixture = "gen/export"
+copy_fixture = true
+before = [
+  ["decide", "{fixture}", "--frame", "0", "--frame", "1", "--frame", "2", "--frame", "3", "--frame", "4", "--frame", "5", "--frame", "6", "--frame", "7", "--frame", "8", "--flag", "none", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "4", "--flag", "pick", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "4", "--stars", "2", "--data-dir", "{tmp}"],
+  ["decide", "{fixture}", "--frame", "4", "--label", "green", "--data-dir", "{tmp}"],
+]
+args = ["export", "{fixture}", "--target", "darktable", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# - expected/IMG_0005.CR3.xmp: made by hand from the planted input (SIDECAR_DARKTABLE). Rule 3:
+#   xmp:Rating 1 -> 2 between its quotes. Rule 5: darktable:colorlabels is absent; D is
+#   self-closing and {d} (the spaces before D's `<`) is two spaces, so its `/>` becomes `>`, `\n`,
+#   the block `{d}  <darktable:colorlabels>` / `{d}    <rdf:Seq>` / `{d}      <rdf:li>2</rdf:li>` /
+#   `{d}    </rdf:Seq>` / `{d}  </darktable:colorlabels>` (green is 2), then `\n{d}</rdf:Description>`.
+#   xmlns:darktable is already declared on D, so nothing else is added.
+# - expected.json: one merge and its backup; export_id as in lightroom-new.
+
+[match]
+"/export_id" = '^[0-9a-f]{8}-\d{4}$'
+
+[files]
+"{fixture}/IMG_0005.CR3.xmp" = "expected/IMG_0005.CR3.xmp"
