@@ -117,7 +117,7 @@ new `shoot_id` = first 16 bytes hex of SHA-256 over `"keepers-shoot-v1\n"` and t
 joined by `\n`. Renaming the folder or adding a card keeps the id. Frame **index** = position in the
 sort by (`capture_ms`, nulls last; primary relative path, bytewise).
 
-**cache.sqlite** (`PRAGMA user_version = 4` from module 04; any mismatch deletes and rebuilds the cache):
+**cache.sqlite** (`PRAGMA user_version = 5` from module 05; any mismatch deletes and rebuilds the cache):
 
 ```sql
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);   -- shoot_id, root, app_version
@@ -162,7 +162,7 @@ Scorer values (JSON in `scores.value`): `sharpness@1` `{"lap_var","tile_max","te
 `hashes.dhash` holds the 64 bits of `dhash@1` as a signed integer; `embeddings.model` is
 `<id>@<first 16 hex digits of the registry sha256>`, so another export never reuses a stored vector.
 A rescan keeps a frame's scores, faces, hash and embedding while its preview and orientation are
-unchanged, and deletes every `groups`, `group_members` and `scenes` row (grouping recomputes them).
+unchanged, and deletes every `groups`, `group_members`, `scenes` and `cull` row (grouping and the cull recompute them).
 
 **index.sqlite**: `shoots(shoot_id TEXT PRIMARY KEY, display_name TEXT NOT NULL, root_path TEXT,
 first_seen TEXT NOT NULL, last_opened TEXT NOT NULL, frame_count INTEGER NOT NULL)` and
@@ -190,7 +190,7 @@ its latest `reset`, else the automatic flag; stars and label default to 0 and no
 
 Types: `shoot` (first line only), `frames_added`, `flag` (`pick|reject|none`), `stars` (0–5), `label`
 (`red|yellow|green|blue|purple|null`), `reset` (drop the user flag; stars and label stay), `undo`
-(`target` = a seq; redo appends a copy of the undone event), `accept_auto` (freezes automatic flags as
+(`target` = a seq; redo appends a copy of the undone event with `"redo":<its seq>` last), `accept_auto` (freezes automatic flags as
 user flags), `cull_settings`. `via` is informational and never changes replay; the only `via` value
 is `second_opinion`, on the single `pick` that **Pick this frame** writes for the chosen frame. Unknown `type` or a
 higher `v` makes the shoot read-only with "This shoot was saved by a newer Keepers. Update Keepers to
@@ -264,13 +264,13 @@ errors with `--strict`, 3 setup needed, 4 needs credit, 5 cancelled, 6 export co
 | `keepers style fit\|show\|reset` | `keepers.style/1` | 10 |
 
 `keepers.cull/1` top level: `{"schema","shoot_id","settings","settings_hash","faces_checked","grouping",
-"frames","groups":[{"id","members","best"}],"scenes":[{"id","first","last"}],"summary":{"frames","pick",
+"frames","groups":[{"id","members","best"}],"scenes":[{"id","first","last"}],"errors","summary":{"frames","pick",
 "reject","none","user_decisions"}}`. Other documents' fields are in their module specs. One frame, the
 shape golden tests compare most:
 
 ```json
 {"index":3,"frame_id":"0b6f3a9c1d2e4f5061728394a5b6c7d8","path":"bursts/a/IMG_0004.JPG","group":"g0001",
- "scene":"s001","components":{"focus":0.412,"exposure":0.97,"eyes":1.0},"composite":0.6002,
+ "scene":"s001","components":{"focus":0.412,"exposure":0.97,"eyes":1.0,"face_focus":null},"composite":0.7,
  "auto":{"flag":"reject","reasons":[{"code":"not_best_in_group","text":"a sharper frame of this burst was kept",
  "group":"g0001","best":1,"better_by":"focus"}]},"decision":{"flag":"reject","stars":0,"label":null,"source":"auto"}}
 ```

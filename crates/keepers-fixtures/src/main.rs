@@ -18,7 +18,7 @@ use keepers_fixtures::exif_writer::{self, ExifFields};
 use keepers_fixtures::scene::{self, Rng};
 use keepers_fixtures::{
     JPEG_QUALITY, SCENE_HEIGHT, SCENE_WIDTH, blur, blur_ladder, bursts, containers, dof,
-    encode_jpeg, exif_sets, exposure_sets, long_burst, motion, pairs,
+    encode_jpeg, exif_sets, exposure_sets, long_burst, motion, pairs, wedding_mini,
 };
 
 #[derive(Parser, Debug)]
@@ -93,6 +93,8 @@ fn generate(out: &Path, seed: u64) -> io::Result<()> {
     println!("fixtures: {} ({written} files)", bursts::SET);
     let written = long_burst::write(&out.join(long_burst::SET), seed)?;
     println!("fixtures: {} ({written} files)", long_burst::SET);
+    let written = wedding_mini::write(&out.join(wedding_mini::SET), seed)?;
+    println!("fixtures: {} ({written} files)", wedding_mini::SET);
     Ok(())
 }
 

@@ -2157,17 +2157,18 @@ fn columns(db: &Path, table: &str) -> Vec<(String, String)> {
     columns
 }
 
-/// Scope 12: the cache is `user_version` 4 with the `hashes`, `embeddings`, `groups`,
-/// `group_members` and `scenes` tables of ARCHITECTURE §4, column for column; a cache stamped
-/// version 3 (the module 03 schema, without them) is rebuilt by the next scan.
+/// Scope 12: the cache has the `hashes`, `embeddings`, `groups`, `group_members` and `scenes`
+/// tables of ARCHITECTURE §4, column for column, at the current `user_version` (4 from module
+/// 04, 5 from module 05); a cache stamped version 3 (the module 03 schema, without them) is
+/// rebuilt by the next scan.
 #[test]
-fn the_cache_is_version_4_with_the_tables_of_architecture_4() {
-    assert_eq!(ingest::CACHE_USER_VERSION, 4);
+fn the_cache_is_current_with_the_tables_of_architecture_4() {
+    assert_eq!(ingest::CACHE_USER_VERSION, 5);
     let tmp = tempfile::tempdir().unwrap();
     let data = tmp.path().join("data");
     let result = scan(&gen_set("basic"), &data);
     let db = DataDir::under(&data).cache_db_path(&result.shoot_id);
-    assert_eq!(query_i64(&db, "PRAGMA user_version"), 4);
+    assert_eq!(query_i64(&db, "PRAGMA user_version"), 5);
     let expected: [(&str, &[(&str, &str)]); 5] = [
         (
             "hashes",
@@ -2225,7 +2226,7 @@ fn the_cache_is_version_4_with_the_tables_of_architecture_4() {
     drop(conn);
     let again = scan(&gen_set("basic"), &data);
     assert_eq!(again.shoot_id.0, result.shoot_id.0);
-    assert_eq!(query_i64(&db, "PRAGMA user_version"), 4);
+    assert_eq!(query_i64(&db, "PRAGMA user_version"), 5);
     assert_eq!(columns(&db, "hashes").len(), 3, "the hashes table is back");
 }
 

@@ -1,0 +1,5 @@
+{
+  "schema": "keepers.error/1",
+  "code": "invalid_argument",
+  "message": "keep must be between 1 and 100 (got 0)"
+}

@@ -1,0 +1,1354 @@
+{
+  "schema": "keepers.cull/1",
+  "shoot_id": "3c683b7c0132b44ff2632054fa90f5c0",
+  "settings": {
+    "version": 1,
+    "mode": "keep_percent",
+    "keep_percent": 30,
+    "min_composite": 0.6,
+    "per": "scene",
+    "one_per_group": true,
+    "reject_closed_eyes": true,
+    "focus": "normal",
+    "reject_exposure": false,
+    "strictness": "normal",
+    "burst_gap_s": 2.0,
+    "style": false
+  },
+  "settings_hash": "689dbfbc94876b60",
+  "faces_checked": false,
+  "grouping": "hash_only",
+  "frames": [
+    {
+      "index": 0,
+      "frame_id": "9ea9a64f0987edb2f085c94c7eb7724c",
+      "path": "IMG_0001.jpg",
+      "group": null,
+      "scene": "s001",
+      "components": {
+        "focus": 1.0,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 1.0,
+      "auto": {
+        "flag": "pick",
+        "reasons": [
+          {
+            "code": "top_percent",
+            "text": "in the top 30% of this scene",
+            "percent": 30,
+            "rank": 1,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "pick",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 1,
+      "frame_id": "ec11aaefc2862feb44189604d6cf71d8",
+      "path": "IMG_0002.jpg",
+      "group": null,
+      "scene": "s001",
+      "components": {
+        "focus": 0.7024,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.8512,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 5,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 2,
+      "frame_id": "676bd2ca3e6ce012611a71b54a37f86e",
+      "path": "IMG_0003.jpg",
+      "group": "g0001",
+      "scene": "s001",
+      "components": {
+        "focus": 0.8694,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.9347,
+      "auto": {
+        "flag": "pick",
+        "reasons": [
+          {
+            "code": "best_in_group",
+            "text": "best of a burst of 3",
+            "group": "g0001",
+            "size": 3
+          },
+          {
+            "code": "top_percent",
+            "text": "in the top 30% of this scene",
+            "percent": 30,
+            "rank": 3,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "pick",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 3,
+      "frame_id": "1ef886d4ad3ed392c068123846b89e50",
+      "path": "IMG_0004.jpg",
+      "group": "g0001",
+      "scene": "s001",
+      "components": {
+        "focus": 0.8694,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.9347,
+      "auto": {
+        "flag": "reject",
+        "reasons": [
+          {
+            "code": "not_best_in_group",
+            "text": "an earlier frame of this burst with the same score was kept",
+            "group": "g0001",
+            "best": 2,
+            "better_by": "order"
+          }
+        ]
+      },
+      "decision": {
+        "flag": "reject",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 4,
+      "frame_id": "ae0dc94ed1593cc4c5d6a3e9ccc04567",
+      "path": "IMG_0005.jpg",
+      "group": "g0001",
+      "scene": "s001",
+      "components": {
+        "focus": 0.8694,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.9347,
+      "auto": {
+        "flag": "reject",
+        "reasons": [
+          {
+            "code": "not_best_in_group",
+            "text": "an earlier frame of this burst with the same score was kept",
+            "group": "g0001",
+            "best": 2,
+            "better_by": "order"
+          }
+        ]
+      },
+      "decision": {
+        "flag": "reject",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 5,
+      "frame_id": "cd6d4a0e42be3622c346cda97020853e",
+      "path": "IMG_0006.jpg",
+      "group": null,
+      "scene": "s001",
+      "components": {
+        "focus": 0.0,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.5,
+      "auto": {
+        "flag": "reject",
+        "reasons": [
+          {
+            "code": "out_of_focus",
+            "text": "out of focus",
+            "focus": 0.0,
+            "threshold": 0.4
+          }
+        ]
+      },
+      "decision": {
+        "flag": "reject",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 6,
+      "frame_id": "72f8a2ed59f539afe3e8e2b55cdf7f49",
+      "path": "IMG_0007.jpg",
+      "group": null,
+      "scene": "s001",
+      "components": {
+        "focus": 0.5597,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.7799,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 7,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 7,
+      "frame_id": "1c6932f539cef02eeab4f098bd04db4f",
+      "path": "IMG_0008.jpg",
+      "group": null,
+      "scene": "s001",
+      "components": {
+        "focus": 0.7638,
+        "exposure": 0.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.6819,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 9,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 8,
+      "frame_id": "3778dee0a0b361fbfdbf0842bebd45c8",
+      "path": "IMG_0009.jpg",
+      "group": null,
+      "scene": "s001",
+      "components": {
+        "focus": 1.0,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 1.0,
+      "auto": {
+        "flag": "pick",
+        "reasons": [
+          {
+            "code": "top_percent",
+            "text": "in the top 30% of this scene",
+            "percent": 30,
+            "rank": 2,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "pick",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 9,
+      "frame_id": "74d8d2fe123d630a97200d85fdd608c1",
+      "path": "IMG_0010.jpg",
+      "group": null,
+      "scene": "s001",
+      "components": {
+        "focus": 0.4666,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.7333,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 8,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 10,
+      "frame_id": "961e4e791bf85c59715b54c0225f6652",
+      "path": "IMG_0011.jpg",
+      "group": null,
+      "scene": "s001",
+      "components": {
+        "focus": 0.8694,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.9347,
+      "auto": {
+        "flag": "pick",
+        "reasons": [
+          {
+            "code": "top_percent",
+            "text": "in the top 30% of this scene",
+            "percent": 30,
+            "rank": 4,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "pick",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 11,
+      "frame_id": "55fb7610a645286e75f4f32cb3d80736",
+      "path": "IMG_0012.jpg",
+      "group": null,
+      "scene": "s001",
+      "components": {
+        "focus": 0.7024,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.8512,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 6,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 12,
+      "frame_id": "4b55b7bb144a4b6031dbb5dfa66ba982",
+      "path": "IMG_0013.jpg",
+      "group": null,
+      "scene": "s002",
+      "components": {
+        "focus": 1.0,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 1.0,
+      "auto": {
+        "flag": "pick",
+        "reasons": [
+          {
+            "code": "top_percent",
+            "text": "in the top 30% of this scene",
+            "percent": 30,
+            "rank": 1,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "pick",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 13,
+      "frame_id": "e82471ec046b01c133c8a0cf97c1ab80",
+      "path": "IMG_0014.jpg",
+      "group": "g0002",
+      "scene": "s002",
+      "components": {
+        "focus": 1.0,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 1.0,
+      "auto": {
+        "flag": "pick",
+        "reasons": [
+          {
+            "code": "best_in_group",
+            "text": "best of a burst of 4",
+            "group": "g0002",
+            "size": 4
+          },
+          {
+            "code": "top_percent",
+            "text": "in the top 30% of this scene",
+            "percent": 30,
+            "rank": 2,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "pick",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 14,
+      "frame_id": "fa3e2b8630a2e111904c99f0643e1f9c",
+      "path": "IMG_0015.jpg",
+      "group": "g0002",
+      "scene": "s002",
+      "components": {
+        "focus": 1.0,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 1.0,
+      "auto": {
+        "flag": "reject",
+        "reasons": [
+          {
+            "code": "not_best_in_group",
+            "text": "an earlier frame of this burst with the same score was kept",
+            "group": "g0002",
+            "best": 13,
+            "better_by": "order"
+          }
+        ]
+      },
+      "decision": {
+        "flag": "reject",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 15,
+      "frame_id": "b6636749b84f8929d529d389021d3a2f",
+      "path": "IMG_0016.jpg",
+      "group": "g0002",
+      "scene": "s002",
+      "components": {
+        "focus": 1.0,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 1.0,
+      "auto": {
+        "flag": "reject",
+        "reasons": [
+          {
+            "code": "not_best_in_group",
+            "text": "an earlier frame of this burst with the same score was kept",
+            "group": "g0002",
+            "best": 13,
+            "better_by": "order"
+          }
+        ]
+      },
+      "decision": {
+        "flag": "reject",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 16,
+      "frame_id": "e7974181edb9899d8c33333bb741241d",
+      "path": "IMG_0017.jpg",
+      "group": "g0002",
+      "scene": "s002",
+      "components": {
+        "focus": 1.0,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 1.0,
+      "auto": {
+        "flag": "reject",
+        "reasons": [
+          {
+            "code": "not_best_in_group",
+            "text": "an earlier frame of this burst with the same score was kept",
+            "group": "g0002",
+            "best": 13,
+            "better_by": "order"
+          }
+        ]
+      },
+      "decision": {
+        "flag": "reject",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 17,
+      "frame_id": "9ff9b6a57f138d943dd8836bfcb977dc",
+      "path": "IMG_0018.jpg",
+      "group": null,
+      "scene": "s002",
+      "components": {
+        "focus": 0.8694,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.9347,
+      "auto": {
+        "flag": "pick",
+        "reasons": [
+          {
+            "code": "top_percent",
+            "text": "in the top 30% of this scene",
+            "percent": 30,
+            "rank": 3,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "pick",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 18,
+      "frame_id": "1eed25a27b2d22c96426f5783fe1f37b",
+      "path": "IMG_0019.jpg",
+      "group": null,
+      "scene": "s002",
+      "components": {
+        "focus": 0.0,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.5,
+      "auto": {
+        "flag": "reject",
+        "reasons": [
+          {
+            "code": "out_of_focus",
+            "text": "out of focus",
+            "focus": 0.0,
+            "threshold": 0.4
+          }
+        ]
+      },
+      "decision": {
+        "flag": "reject",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 19,
+      "frame_id": "0250deb47a073ee98e841eefb06dd52c",
+      "path": "IMG_0020.jpg",
+      "group": null,
+      "scene": "s002",
+      "components": {
+        "focus": 0.5597,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.7799,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 7,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 20,
+      "frame_id": "a22137ccd8a8ac4c64575e638c803b1e",
+      "path": "IMG_0021.jpg",
+      "group": null,
+      "scene": "s002",
+      "components": {
+        "focus": 0.7024,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.8512,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 5,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 21,
+      "frame_id": "445c32ca83ad4624d9892f1722e66c93",
+      "path": "IMG_0022.jpg",
+      "group": null,
+      "scene": "s002",
+      "components": {
+        "focus": 0.7638,
+        "exposure": 0.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.6819,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 9,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 22,
+      "frame_id": "a3ef492115f5988962cf2079b267f26a",
+      "path": "IMG_0023.jpg",
+      "group": null,
+      "scene": "s002",
+      "components": {
+        "focus": 0.4666,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.7333,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 8,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 23,
+      "frame_id": "a3a1b7ced6256cea65df6672322dd97b",
+      "path": "IMG_0024.jpg",
+      "group": null,
+      "scene": "s002",
+      "components": {
+        "focus": 0.8694,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.9347,
+      "auto": {
+        "flag": "pick",
+        "reasons": [
+          {
+            "code": "top_percent",
+            "text": "in the top 30% of this scene",
+            "percent": 30,
+            "rank": 4,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "pick",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 24,
+      "frame_id": "61b4482cdffd4104f91dc5bb8a5401e5",
+      "path": "IMG_0025.jpg",
+      "group": null,
+      "scene": "s002",
+      "components": {
+        "focus": 0.0,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.5,
+      "auto": {
+        "flag": "reject",
+        "reasons": [
+          {
+            "code": "out_of_focus",
+            "text": "out of focus",
+            "focus": 0.0,
+            "threshold": 0.4
+          }
+        ]
+      },
+      "decision": {
+        "flag": "reject",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 25,
+      "frame_id": "2516011c3c97954820b59687bc46ce14",
+      "path": "IMG_0026.jpg",
+      "group": null,
+      "scene": "s002",
+      "components": {
+        "focus": 0.7024,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.8512,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 6,
+            "of": 9
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 26,
+      "frame_id": "75aea57efa18f9d9dbef4a59d720b3e6",
+      "path": "IMG_0027.jpg",
+      "group": null,
+      "scene": "s003",
+      "components": {
+        "focus": 0.7024,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.8512,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 5,
+            "of": 10
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 27,
+      "frame_id": "2438d938e5ddb6a448de5920bddd902c",
+      "path": "IMG_0028.jpg",
+      "group": null,
+      "scene": "s003",
+      "components": {
+        "focus": 1.0,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 1.0,
+      "auto": {
+        "flag": "pick",
+        "reasons": [
+          {
+            "code": "top_percent",
+            "text": "in the top 30% of this scene",
+            "percent": 30,
+            "rank": 1,
+            "of": 10
+          }
+        ]
+      },
+      "decision": {
+        "flag": "pick",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 28,
+      "frame_id": "3d6000f7d67704db26142ebdef657f18",
+      "path": "IMG_0029.jpg",
+      "group": "g0003",
+      "scene": "s003",
+      "components": {
+        "focus": 0.5597,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.7799,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "best_in_group",
+            "text": "best of a burst of 2",
+            "group": "g0003",
+            "size": 2
+          },
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 8,
+            "of": 10
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 29,
+      "frame_id": "74b2d4de2f3cf4981fc2d377c6293292",
+      "path": "IMG_0030.jpg",
+      "group": "g0003",
+      "scene": "s003",
+      "components": {
+        "focus": 0.5597,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.7799,
+      "auto": {
+        "flag": "reject",
+        "reasons": [
+          {
+            "code": "not_best_in_group",
+            "text": "an earlier frame of this burst with the same score was kept",
+            "group": "g0003",
+            "best": 28,
+            "better_by": "order"
+          }
+        ]
+      },
+      "decision": {
+        "flag": "reject",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 30,
+      "frame_id": "6ab8734c01e7a1a23af28933554d409a",
+      "path": "IMG_0031.jpg",
+      "group": null,
+      "scene": "s003",
+      "components": {
+        "focus": 0.8694,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.9347,
+      "auto": {
+        "flag": "pick",
+        "reasons": [
+          {
+            "code": "top_percent",
+            "text": "in the top 30% of this scene",
+            "percent": 30,
+            "rank": 3,
+            "of": 10
+          }
+        ]
+      },
+      "decision": {
+        "flag": "pick",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 31,
+      "frame_id": "4d169311cf61e5c745d8cbdb51ceab97",
+      "path": "IMG_0032.jpg",
+      "group": null,
+      "scene": "s003",
+      "components": {
+        "focus": 0.0,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.5,
+      "auto": {
+        "flag": "reject",
+        "reasons": [
+          {
+            "code": "out_of_focus",
+            "text": "out of focus",
+            "focus": 0.0,
+            "threshold": 0.4
+          }
+        ]
+      },
+      "decision": {
+        "flag": "reject",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 32,
+      "frame_id": "27f9ff95f2ba84459c76aa74eb29dcec",
+      "path": "IMG_0033.jpg",
+      "group": null,
+      "scene": "s003",
+      "components": {
+        "focus": 1.0,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 1.0,
+      "auto": {
+        "flag": "pick",
+        "reasons": [
+          {
+            "code": "top_percent",
+            "text": "in the top 30% of this scene",
+            "percent": 30,
+            "rank": 2,
+            "of": 10
+          }
+        ]
+      },
+      "decision": {
+        "flag": "pick",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 33,
+      "frame_id": "d21aff7f3607186fdef10a464be1b19e",
+      "path": "IMG_0034.jpg",
+      "group": null,
+      "scene": "s003",
+      "components": {
+        "focus": 0.4666,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.7333,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 9,
+            "of": 10
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 34,
+      "frame_id": "430f908fcd2914a37f3b9cdf7a770299",
+      "path": "IMG_0035.jpg",
+      "group": "g0004",
+      "scene": "s003",
+      "components": {
+        "focus": 0.7024,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.8512,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "best_in_group",
+            "text": "best of a burst of 3",
+            "group": "g0004",
+            "size": 3
+          },
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 6,
+            "of": 10
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 35,
+      "frame_id": "5c3a7562be54c486012fee1bb202a88a",
+      "path": "IMG_0036.jpg",
+      "group": "g0004",
+      "scene": "s003",
+      "components": {
+        "focus": 0.7024,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.8512,
+      "auto": {
+        "flag": "reject",
+        "reasons": [
+          {
+            "code": "not_best_in_group",
+            "text": "an earlier frame of this burst with the same score was kept",
+            "group": "g0004",
+            "best": 34,
+            "better_by": "order"
+          }
+        ]
+      },
+      "decision": {
+        "flag": "reject",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 36,
+      "frame_id": "804e2aca27bff40ae4feac662ebb7f04",
+      "path": "IMG_0037.jpg",
+      "group": "g0004",
+      "scene": "s003",
+      "components": {
+        "focus": 0.7024,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.8512,
+      "auto": {
+        "flag": "reject",
+        "reasons": [
+          {
+            "code": "not_best_in_group",
+            "text": "an earlier frame of this burst with the same score was kept",
+            "group": "g0004",
+            "best": 34,
+            "better_by": "order"
+          }
+        ]
+      },
+      "decision": {
+        "flag": "reject",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 37,
+      "frame_id": "e1448f6c6ad8b25c7dcc12bff5c1fef8",
+      "path": "IMG_0038.jpg",
+      "group": null,
+      "scene": "s003",
+      "components": {
+        "focus": 0.7024,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.8512,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 7,
+            "of": 10
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 38,
+      "frame_id": "1b04c86edf47acbe32d50fbe749f3695",
+      "path": "IMG_0039.jpg",
+      "group": null,
+      "scene": "s003",
+      "components": {
+        "focus": 0.7638,
+        "exposure": 0.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.6819,
+      "auto": {
+        "flag": "none",
+        "reasons": [
+          {
+            "code": "below_keep_target",
+            "text": "below the keep target",
+            "rank": 10,
+            "of": 10
+          }
+        ]
+      },
+      "decision": {
+        "flag": "none",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    },
+    {
+      "index": 39,
+      "frame_id": "de620470e8ec794bb4cd248085977cb8",
+      "path": "IMG_0040.jpg",
+      "group": null,
+      "scene": "s003",
+      "components": {
+        "focus": 0.8694,
+        "exposure": 1.0,
+        "eyes": 1.0,
+        "face_focus": null
+      },
+      "composite": 0.9347,
+      "auto": {
+        "flag": "pick",
+        "reasons": [
+          {
+            "code": "top_percent",
+            "text": "in the top 30% of this scene",
+            "percent": 30,
+            "rank": 4,
+            "of": 10
+          }
+        ]
+      },
+      "decision": {
+        "flag": "pick",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "g0001",
+      "members": [2, 3, 4],
+      "best": 2
+    },
+    {
+      "id": "g0002",
+      "members": [13, 14, 15, 16],
+      "best": 13
+    },
+    {
+      "id": "g0003",
+      "members": [28, 29],
+      "best": 28
+    },
+    {
+      "id": "g0004",
+      "members": [34, 35, 36],
+      "best": 34
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s001",
+      "first": 0,
+      "last": 11
+    },
+    {
+      "id": "s002",
+      "first": 12,
+      "last": 25
+    },
+    {
+      "id": "s003",
+      "first": 26,
+      "last": 39
+    }
+  ],
+  "errors": [],
+  "summary": {
+    "frames": 40,
+    "pick": 12,
+    "reject": 12,
+    "none": 16,
+    "user_decisions": 0
+  }
+}

@@ -42,3 +42,8 @@ CREATE TABLE groups (group_id TEXT PRIMARY KEY, settings_hash TEXT NOT NULL, bes
 CREATE TABLE group_members (group_id TEXT NOT NULL REFERENCES groups ON DELETE CASCADE,
   frame_id TEXT NOT NULL UNIQUE, rank INTEGER NOT NULL, PRIMARY KEY (group_id, frame_id));
 CREATE TABLE scenes (scene_id TEXT PRIMARY KEY, first_idx INTEGER NOT NULL, last_idx INTEGER NOT NULL);
+-- Module 05. The automatic decision of every scored frame, made from the scores, faces and groups
+-- above with the settings of settings_hash; reasons is the JSON array as printed. Every cull run
+-- replaces all of its rows, and the scan's store deletes every one of them, like the groups.
+CREATE TABLE cull (frame_id TEXT PRIMARY KEY, settings_hash TEXT NOT NULL, composite REAL NOT NULL,
+  flag TEXT NOT NULL CHECK (flag IN ('pick','reject','none')), reasons TEXT NOT NULL);

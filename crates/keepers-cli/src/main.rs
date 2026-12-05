@@ -14,6 +14,9 @@ use keepers_core::error::{ErrorDocument, ExitCode};
 use serde::Serialize;
 
 mod commands {
+    pub mod analyse;
+    pub mod cull;
+    pub mod decide;
     pub mod faces;
     pub mod group;
     pub mod models;
@@ -60,6 +63,21 @@ enum Command {
 
     /// Group bursts and near-duplicates in a folder and cut the shoot into scenes
     Group(commands::group::GroupArgs),
+
+    /// Cull a folder: pick, reject or leave each photo, with a reason for every decision
+    Cull(commands::cull::CullArgs),
+
+    /// Run the whole analysis of a folder in one command and print the cull
+    Analyse(commands::cull::CullArgs),
+
+    /// Flag, star or label photos yourself; your decisions always win
+    Decide(commands::decide::DecideArgs),
+
+    /// Take back your last decision
+    Undo(commands::decide::HistoryArgs),
+
+    /// Bring back the decision you last took back
+    Redo(commands::decide::HistoryArgs),
 
     /// Any command this version does not know.
     #[command(external_subcommand)]
@@ -211,6 +229,21 @@ fn run_with(argv: &[OsString], fixed_clock: Option<&str>, process: &Process<'_>)
         Some(Command::Models(args)) => finish(commands::models::run(&args, json, &ctx)),
         Some(Command::Faces(args)) => finish(commands::faces::run(&args, json, &ctx)),
         Some(Command::Group(args)) => finish(commands::group::run(&args, json, &ctx)),
+        Some(Command::Cull(args)) => finish(commands::cull::run(&args, json, &ctx)),
+        Some(Command::Analyse(args)) => finish(commands::analyse::run(&args, json, &ctx)),
+        Some(Command::Decide(args)) => finish(commands::decide::run(&args, json, &ctx)),
+        Some(Command::Undo(args)) => finish(commands::decide::run_history(
+            &args,
+            commands::decide::Direction::Undo,
+            json,
+            &ctx,
+        )),
+        Some(Command::Redo(args)) => finish(commands::decide::run_history(
+            &args,
+            commands::decide::Direction::Redo,
+            json,
+            &ctx,
+        )),
         Some(Command::Unknown(args)) => {
             let name = args
                 .first()
@@ -548,5 +581,141 @@ mod tests {
         }
         let help = run(&argv(&["--help"]), None);
         assert!(help.stdout.contains("group"));
+    }
+
+    #[test]
+    fn cull_analyse_decide_undo_and_redo_are_wired_with_their_flags() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = tmp.path().to_string_lossy().into_owned();
+        let not_a_folder = "{\"schema\":\"keepers.error/1\",\"code\":\"not_a_folder\",\"message\":\"Not a folder: no-such-folder\"}\n";
+        for command in ["cull", "analyse"] {
+            let out = run(
+                &argv(&[
+                    command,
+                    "no-such-folder",
+                    "--json",
+                    "--data-dir",
+                    &data,
+                    "--keep",
+                    "25",
+                    "--per",
+                    "shoot",
+                    "--focus",
+                    "strict",
+                    "--strictness",
+                    "loose",
+                    "--no-reject-closed-eyes",
+                    "--reject-exposure",
+                    "--no-one-per-group",
+                    "--mode",
+                    "threshold",
+                    "--min",
+                    "0.5",
+                    "--threads",
+                    "2",
+                    "--progress",
+                    "jsonl",
+                ]),
+                None,
+            );
+            assert_eq!(out.exit, ExitCode::Usage, "{command}");
+            assert_eq!(out.stdout, not_a_folder, "{command}");
+            // The values are checked before the folder.
+            let out = run(
+                &argv(&[command, "no-such-folder", "--keep", "-1", "--json"]),
+                None,
+            );
+            assert_eq!(
+                out.stdout,
+                "{\"schema\":\"keepers.error/1\",\"code\":\"invalid_argument\",\"message\":\"keep must be between 1 and 100 (got -1)\"}\n"
+            );
+            let out = run(
+                &argv(&[command, ".", "--min", "2", "--data-dir", &data]),
+                None,
+            );
+            assert_eq!(out.stderr, "error: min must be between 0 and 1 (got 2)\n");
+            for bad in [
+                vec![
+                    command,
+                    ".",
+                    "--reject-exposure",
+                    "--no-reject-exposure",
+                    "--json",
+                ],
+                vec![
+                    command,
+                    ".",
+                    "--one-per-group",
+                    "--no-one-per-group",
+                    "--json",
+                ],
+                vec![
+                    command,
+                    ".",
+                    "--reject-closed-eyes",
+                    "--no-reject-closed-eyes",
+                    "--json",
+                ],
+                vec![command, ".", "--per", "week", "--json"],
+                vec![command, ".", "--mode", "best", "--json"],
+                vec![command, ".", "--strictness", "fussy", "--json"],
+                vec![command, "--json"],
+            ] {
+                let out = run(&argv(&bad), None);
+                assert_eq!(out.exit, ExitCode::Usage, "{bad:?}");
+                assert!(out.stdout.contains("\"code\":\"usage\""), "{bad:?}");
+            }
+        }
+        for change in [
+            vec!["--flag", "pick"],
+            vec!["--stars", "3"],
+            vec!["--label", "none"],
+            vec!["--reset"],
+            vec!["--accept-auto"],
+        ] {
+            let mut args = vec![
+                "decide",
+                "no-such-folder",
+                "--frame",
+                "0",
+                "--json",
+                "--data-dir",
+                &data,
+            ];
+            args.extend(change.iter().copied());
+            let out = run(&argv(&args), None);
+            assert_eq!(out.stdout, not_a_folder, "{change:?}");
+        }
+        for bad in [
+            vec!["decide", ".", "--frame", "0", "--json"],
+            vec!["decide", ".", "--flag", "pick", "--json"],
+            vec!["decide", ".", "--frame", "0", "--stars", "6", "--json"],
+            vec!["decide", ".", "--frame", "0", "--flag", "maybe", "--json"],
+            vec![
+                "decide",
+                ".",
+                "--frame",
+                "0",
+                "--reset",
+                "--accept-auto",
+                "--json",
+            ],
+            vec!["decide", ".", "--frame", "0", "--label", "pink", "--json"],
+        ] {
+            let out = run(&argv(&bad), None);
+            assert_eq!(out.exit, ExitCode::Usage, "{bad:?}");
+            assert!(out.stdout.contains("\"code\":\"usage\""), "{bad:?}");
+        }
+        for command in ["undo", "redo"] {
+            let out = run(
+                &argv(&[command, "no-such-folder", "--json", "--data-dir", &data]),
+                None,
+            );
+            assert_eq!(out.stdout, not_a_folder, "{command}");
+        }
+        let help = run(&argv(&["--help"]), None);
+        for command in ["cull", "analyse", "decide", "undo", "redo"] {
+            assert!(help.stdout.contains(command), "{command}");
+        }
     }
 }

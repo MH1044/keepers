@@ -1,0 +1,5 @@
+{
+  "schema": "keepers.error/1",
+  "code": "invalid_argument",
+  "message": "unknown focus setting 'blurry' (use lenient, normal or strict)"
+}

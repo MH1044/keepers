@@ -172,6 +172,8 @@ pub(crate) fn store(
             tx.execute("DELETE FROM group_members", [])?;
             tx.execute("DELETE FROM groups", [])?;
             tx.execute("DELETE FROM scenes", [])?;
+            // The cull made from the old groups goes with them.
+            tx.execute("DELETE FROM cull", [])?;
             let mut group = tx.prepare(
                 "INSERT INTO groups (group_id, settings_hash, best_frame_id) VALUES (?1, ?2, ?3)",
             )?;

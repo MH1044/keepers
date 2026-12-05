@@ -36,14 +36,15 @@ pub fn append(path: &Path, line: &Line) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::journal::event::{Event, JOURNAL_VERSION};
+    use crate::journal::event::{EventBody, JOURNAL_VERSION};
 
     fn line(seq: u64) -> Line {
         Line {
             v: JOURNAL_VERSION,
             seq,
             ts: "2026-01-01T00:00:00.000Z".into(),
-            event: Event::FramesAdded { frames: Vec::new() },
+            body: EventBody::FramesAdded { frames: Vec::new() },
+            redo: None,
         }
     }
 

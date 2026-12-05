@@ -15,6 +15,7 @@ pub mod pairs;
 pub mod scene;
 pub mod tiff_writer;
 pub mod truth;
+pub mod wedding_mini;
 
 use std::io::{self, Cursor};
 

@@ -1,0 +1,5 @@
+{
+  "schema": "keepers.error/1",
+  "code": "invalid_argument",
+  "message": "no frame 999 in this shoot"
+}

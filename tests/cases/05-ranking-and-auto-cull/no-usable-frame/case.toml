@@ -1,0 +1,13 @@
+description = "Design notes: when the scan finds no usable frame (gen/containers/broken holds only files that are skipped) cull prints an empty keepers.cull/1 document with the default settings, the scan's errors sorted by path, no frame, group or scene and a zero summary; exit 0"
+fixture = "gen/containers"
+args = ["cull", "{fixture}/broken", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+# {tmp}/models does not exist: faces are not checked and grouping is hash-only.
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# shoot_id: the first 16 bytes hex of SHA-256 over "keepers-shoot-v1\n" with no frame ids
+# (docs/ARCHITECTURE.md §4), as in the 02-technical-scores and 04-groups-and-duplicates
+# no-usable-frame cases. Errors: the four broken/ entries of tests/fixtures/gen/containers/truth.toml
+# with paths relative to the scanned folder, sorted by path. settings: the defaults of Scope 7 in
+# the field order of docs/ARCHITECTURE.md §4; settings_hash: 689dbfbc94876b60, sha256sum of their
+# canonical text (spec, Fixed at planning). No frame, so every summary count is 0.

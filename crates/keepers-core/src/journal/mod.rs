@@ -1,19 +1,172 @@
 //! The decision journal, `decisions/<shoot_id>.jsonl`: the only precious state, append-only
-//! (ADR-0003). This version writes the `shoot` and `frames_added` events and reads back what the
-//! shoot index needs.
+//! (ADR-0003). It records the shoot and its frames, every user decision, undo and redo, and the
+//! cull settings in use; replaying it gives each frame's effective decision.
 
 pub mod append;
 pub mod event;
+pub mod replay;
 
 use std::collections::BTreeSet;
+use std::fmt;
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-pub use event::{Event, JOURNAL_VERSION, Line, app_name};
+pub use event::{AcceptItem, EventBody, JOURNAL_VERSION, Label, Line, app_name};
+pub use replay::{FrameDecision, Replay, Source, effective};
 
+pub use crate::rank::{CullSettings, Flag};
+
+use crate::env::Clock;
 use crate::ingest::{FrameId, ShootId};
 use crate::paths::DataDir;
+
+/// A journal could not be used.
+#[derive(Debug)]
+pub enum JournalError {
+    /// The file could not be read or written.
+    Io(io::Error),
+    /// The journal holds an event of a newer format: it is read-only.
+    NewerFormat,
+    /// No decision is left to undo.
+    NothingToUndo,
+    /// No undone decision is left to redo.
+    NothingToRedo,
+}
+
+impl fmt::Display for JournalError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            JournalError::Io(e) => {
+                write!(f, "The decision journal could not be read or written: {e}.")
+            }
+            JournalError::NewerFormat => {
+                f.write_str("This shoot was saved by a newer Keepers. Update Keepers to edit it.")
+            }
+            JournalError::NothingToUndo => f.write_str("Nothing to undo."),
+            JournalError::NothingToRedo => f.write_str("Nothing to redo."),
+        }
+    }
+}
+
+impl std::error::Error for JournalError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            JournalError::Io(e) => Some(e),
+            _ => None,
+        }
+    }
+}
+
+impl From<io::Error> for JournalError {
+    fn from(e: io::Error) -> Self {
+        JournalError::Io(e)
+    }
+}
+
+/// One shoot's journal: its path and its replayed state, kept current after every append.
+#[derive(Clone, Debug)]
+pub struct Journal {
+    path: PathBuf,
+    replay: Replay,
+}
+
+impl Journal {
+    /// Opens and replays a journal; a missing file is an empty journal (nothing is created).
+    pub fn open(path: &Path) -> Result<Journal, JournalError> {
+        let bytes = match fs::read(path) {
+            Ok(b) => b,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
+            Err(e) => return Err(JournalError::Io(e)),
+        };
+        Ok(Journal {
+            path: path.to_path_buf(),
+            replay: Replay::parse(&String::from_utf8_lossy(&bytes)),
+        })
+    }
+
+    /// The journal file.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// The replayed state.
+    pub fn replay(&self) -> &Replay {
+        &self.replay
+    }
+
+    /// Appends one event at `next_seq` with the clock's time, syncs it to disk and replays it.
+    /// Returns its `seq`.
+    pub fn append(&mut self, ev: EventBody, clock: &dyn Clock) -> Result<u64, JournalError> {
+        self.write(ev, None, clock.now_utc().to_string())
+    }
+
+    /// Undoes the latest decision event not undone: appends `{"type":"undo","target":<seq>}`.
+    /// Returns the frames of the undone event.
+    pub fn undo(&mut self, clock: &dyn Clock) -> Result<Vec<FrameId>, JournalError> {
+        if self.replay.read_only {
+            return Err(JournalError::NewerFormat);
+        }
+        let (target, frames) = self
+            .replay
+            .latest_undoable()
+            .map(|(seq, body)| (seq, body.decision_frames()))
+            .ok_or(JournalError::NothingToUndo)?;
+        self.write(
+            EventBody::Undo { target },
+            None,
+            clock.now_utc().to_string(),
+        )?;
+        Ok(frames)
+    }
+
+    /// Redoes the most recently undone event: appends a copy of it with its own `seq` and `ts`
+    /// and `"redo":<seq of the original>` last. Returns the frames of the redone event.
+    pub fn redo(&mut self, clock: &dyn Clock) -> Result<Vec<FrameId>, JournalError> {
+        if self.replay.read_only {
+            return Err(JournalError::NewerFormat);
+        }
+        let (original, body) = self
+            .replay
+            .next_redo()
+            .map(|(seq, body)| (seq, body.clone()))
+            .ok_or(JournalError::NothingToRedo)?;
+        let frames = body.decision_frames();
+        self.write(body, Some(original), clock.now_utc().to_string())?;
+        Ok(frames)
+    }
+
+    /// Writes one line. Refused on a read-only journal, and for an event replay would not
+    /// accept as written (it would make the journal read-only for every later run).
+    fn write(
+        &mut self,
+        body: EventBody,
+        redo: Option<u64>,
+        ts: String,
+    ) -> Result<u64, JournalError> {
+        if self.replay.read_only {
+            return Err(JournalError::NewerFormat);
+        }
+        if !body.is_writable() {
+            return Err(JournalError::Io(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("a {} event with a value out of range", body.type_name()),
+            )));
+        }
+        let seq = self.replay.next_seq;
+        let line = Line {
+            v: JOURNAL_VERSION,
+            seq,
+            ts,
+            body,
+            redo,
+        };
+        append::append(&self.path, &line)?;
+        self.replay.apply(seq, line.body, line.redo);
+        self.replay.rebuild();
+        Ok(seq)
+    }
+}
 
 /// What the shoot index needs from one journal.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -104,8 +257,16 @@ pub(crate) fn summaries(data: &DataDir) -> io::Result<Vec<(ShootId, Summary)>> {
     Ok(out)
 }
 
-/// Records a scan: a `shoot` line at `seq` 0 when the journal does not exist yet (with every
-/// frame), otherwise one `frames_added` line with the frames new to the shoot, if any.
+fn into_io(e: JournalError) -> io::Error {
+    match e {
+        JournalError::Io(e) => e,
+        other => io::Error::other(other.to_string()),
+    }
+}
+
+/// Records a scan: a `shoot` line when the journal holds no valid event yet (with every frame),
+/// otherwise one `frames_added` line with the frames new to the shoot, if any. A read-only
+/// journal (saved by a newer Keepers) is left untouched.
 pub(crate) fn record_scan(
     data: &DataDir,
     shoot: &ShootId,
@@ -113,37 +274,41 @@ pub(crate) fn record_scan(
     added: &[FrameId],
     ts: &str,
 ) -> io::Result<()> {
-    let path = data.journal_path(shoot);
-    let line = match read_summary(&path)? {
-        None => Line {
-            v: JOURNAL_VERSION,
-            seq: 0,
-            ts: ts.to_string(),
-            event: Event::Shoot {
-                shoot_id: shoot.clone(),
-                app: app_name(),
-                frames: all_frames.to_vec(),
-            },
-        },
-        Some(_) if added.is_empty() => return Ok(()),
-        Some(summary) => Line {
-            v: JOURNAL_VERSION,
-            seq: summary.max_seq + 1,
-            ts: ts.to_string(),
-            event: Event::FramesAdded {
-                frames: added.to_vec(),
-            },
-        },
+    let mut journal = Journal::open(&data.journal_path(shoot)).map_err(into_io)?;
+    if journal.replay.read_only {
+        tracing::warn!("the journal is read-only; the scan records nothing in it");
+        return Ok(());
+    }
+    let body = if journal.replay.is_empty() {
+        EventBody::Shoot {
+            shoot_id: shoot.clone(),
+            app: app_name(),
+            frames: all_frames.to_vec(),
+        }
+    } else if added.is_empty() {
+        return Ok(());
+    } else {
+        EventBody::FramesAdded {
+            frames: added.to_vec(),
+        }
     };
-    append::append(&path, &line)
+    journal
+        .write(body, None, ts.to_string())
+        .map(drop)
+        .map_err(into_io)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::env::{FixedClock, Timestamp};
 
     fn ids(n: &[&str]) -> Vec<FrameId> {
         n.iter().map(|s| FrameId(s.repeat(32))).collect()
+    }
+
+    fn clock(text: &str) -> FixedClock {
+        FixedClock(text.parse::<Timestamp>().unwrap())
     }
 
     #[test]
@@ -210,5 +375,118 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    #[test]
+    fn decisions_undo_and_redo_append_and_replay() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = DataDir::under(dir.path());
+        let shoot = ShootId("5".repeat(32));
+        let frames = ids(&["a", "b"]);
+        record_scan(&data, &shoot, &frames, &[], "2026-01-01T00:00:00.000Z").unwrap();
+        let path = data.journal_path(&shoot);
+        let mut j = Journal::open(&path).unwrap();
+        assert_eq!(j.replay().next_seq, 1);
+        let c = clock("2026-01-02T03:04:05.006Z");
+        let a = frames[0].clone();
+        let seq = j
+            .append(
+                EventBody::Flag {
+                    frames: vec![a.clone()],
+                    value: Flag::Pick,
+                    via: None,
+                },
+                &c,
+            )
+            .unwrap();
+        assert_eq!(seq, 1);
+        j.append(
+            EventBody::Stars {
+                frames: vec![a.clone()],
+                value: 4,
+            },
+            &c,
+        )
+        .unwrap();
+        j.append(
+            EventBody::Label {
+                frames: vec![a.clone()],
+                value: Some(Label::Red),
+            },
+            &c,
+        )
+        .unwrap();
+        let before = fs::read(&path).unwrap();
+        assert_eq!(j.undo(&c).unwrap(), std::slice::from_ref(&a));
+        assert_eq!(j.undo(&c).unwrap(), std::slice::from_ref(&a));
+        let d = effective(j.replay(), &a, Flag::None);
+        assert_eq!((d.flag, d.stars, d.label), (Flag::Pick, 0, None));
+        assert_eq!(j.redo(&c).unwrap(), std::slice::from_ref(&a));
+        assert_eq!(effective(j.replay(), &a, Flag::None).stars, 4);
+        let after = fs::read(&path).unwrap();
+        assert!(after.starts_with(&before), "append-only");
+        let text = String::from_utf8(after).unwrap();
+        assert_eq!(
+            text.lines().last().unwrap(),
+            format!(
+                r#"{{"v":1,"seq":6,"ts":"2026-01-02T03:04:05.006Z","type":"stars","frames":["{}"],"value":4,"redo":2}}"#,
+                a.0
+            )
+        );
+        // Reopening gives the same state.
+        let again = Journal::open(&path).unwrap();
+        assert_eq!(again.replay(), j.replay());
+        j.redo(&c).unwrap();
+        assert!(matches!(j.redo(&c), Err(JournalError::NothingToRedo)));
+        for _ in 0..3 {
+            j.undo(&c).unwrap();
+        }
+        assert!(matches!(j.undo(&c), Err(JournalError::NothingToUndo)));
+        assert_eq!(JournalError::NothingToUndo.to_string(), "Nothing to undo.");
+        assert_eq!(JournalError::NothingToRedo.to_string(), "Nothing to redo.");
+        // An event replay would refuse is not written.
+        let len = fs::metadata(&path).unwrap().len();
+        assert!(matches!(
+            j.append(
+                EventBody::Stars {
+                    frames: vec![a],
+                    value: 9
+                },
+                &c
+            ),
+            Err(JournalError::Io(_))
+        ));
+        assert_eq!(fs::metadata(&path).unwrap().len(), len);
+    }
+
+    #[test]
+    fn a_newer_journal_is_read_only_and_the_scan_leaves_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = DataDir::under(dir.path());
+        let shoot = ShootId("6".repeat(32));
+        let path = data.journal_path(&shoot);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let text = format!(
+            "{{\"v\":1,\"seq\":0,\"ts\":\"t\",\"type\":\"shoot\",\"shoot_id\":\"{}\",\"app\":\"keepers 9\",\"frames\":[]}}\n{{\"v\":2,\"seq\":1,\"ts\":\"t\",\"type\":\"rating\"}}\n",
+            shoot.0
+        );
+        fs::write(&path, &text).unwrap();
+        record_scan(&data, &shoot, &ids(&["a"]), &ids(&["a"]), "t2").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), text);
+        let mut j = Journal::open(&path).unwrap();
+        assert!(j.replay().read_only);
+        let c = clock("2026-01-01T00:00:00.000Z");
+        let err = j
+            .append(EventBody::Reset { frames: Vec::new() }, &c)
+            .unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "This shoot was saved by a newer Keepers. Update Keepers to edit it."
+        );
+        assert!(matches!(j.undo(&c), Err(JournalError::NewerFormat)));
+        assert!(matches!(j.redo(&c), Err(JournalError::NewerFormat)));
+        assert_eq!(fs::read_to_string(&path).unwrap(), text);
+        let missing = Journal::open(&dir.path().join("none.jsonl")).unwrap();
+        assert!(missing.replay().is_empty() && !missing.path().exists());
     }
 }

@@ -68,10 +68,12 @@ pub(crate) fn load(cache: &ShootCache) -> Result<BTreeMap<String, Vec<FaceRow>>,
     Ok(out)
 }
 
-/// Replaces each frame's faces and its score row, all in one transaction.
+/// Replaces each frame's faces and its score row, all in one transaction. The cull made from the
+/// old faces goes with them.
 pub(crate) fn store(cache: &ShootCache, frames: &[NewFrameFaces]) -> Result<(), CacheError> {
     let mut conn = open_shoot_db(&cache.data, &cache.shoot)?;
     let tx = conn.transaction()?;
+    tx.execute("DELETE FROM cull", [])?;
     {
         let mut clear = tx.prepare("DELETE FROM faces WHERE frame_id = ?1")?;
         let mut insert = tx.prepare(

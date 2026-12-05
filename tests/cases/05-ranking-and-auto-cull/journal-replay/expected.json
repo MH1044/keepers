@@ -1,0 +1,85 @@
+{
+  "description": [
+    "Acceptance 12: decisions.jsonl is the ten-line example of docs/ARCHITECTURE.md §4, replayed with the automatic flags below. Worked out by hand from the replay rules of docs/modules/05-ranking-and-auto-cull.md (Design notes): seq 1 flags 0b6f... pick; seq 2 gives it 4 stars; seq 3 labels 19a2... green and seq 4 undoes it; seq 5 records keep_percent 25; seq 6 resets 0b6f... (its user flag goes, its stars stay); seq 7 freezes 19a2... as reject, whatever its automatic flag is now; seq 8 adds 2c3d...; seq 9 flags it pick (via is informational).",
+    "Undo then targets seq 9, the latest decision event not undone, and appends an undo line with seq 10; redo then appends a copy of seq 9 with seq 11 and redo 9 as its last key. Before that undo nothing is redoable: the undo of seq 4 pushed 3, and the decision events after it (6, 7, 9) cleared the stack.",
+    "Lines written here carry the fixed clock 2026-01-01T00:00:00.000Z."
+  ],
+  "auto": {
+    "0b6f3a9c1d2e4f5061728394a5b6c7d8": "none",
+    "19a2b3c4d5e6f708192a3b4c5d6e7f80": "pick",
+    "2c3d4e5f60718293a4b5c6d7e8f90a1b": "reject"
+  },
+  "replay": {
+    "read_only": false,
+    "skipped": 0,
+    "next_seq": 10,
+    "frames": [
+      "0b6f3a9c1d2e4f5061728394a5b6c7d8",
+      "19a2b3c4d5e6f708192a3b4c5d6e7f80",
+      "2c3d4e5f60718293a4b5c6d7e8f90a1b"
+    ],
+    "cull_settings": {
+      "version": 1,
+      "mode": "keep_percent",
+      "keep_percent": 25,
+      "min_composite": 0.6,
+      "per": "scene",
+      "one_per_group": true,
+      "reject_closed_eyes": true,
+      "focus": "normal",
+      "reject_exposure": false,
+      "strictness": "normal",
+      "burst_gap_s": 2.0,
+      "style": false
+    }
+  },
+  "effective": {
+    "0b6f3a9c1d2e4f5061728394a5b6c7d8": {
+      "flag": "none",
+      "stars": 4,
+      "label": null,
+      "source": "auto"
+    },
+    "19a2b3c4d5e6f708192a3b4c5d6e7f80": {
+      "flag": "reject",
+      "stars": 0,
+      "label": null,
+      "source": "user"
+    },
+    "2c3d4e5f60718293a4b5c6d7e8f90a1b": {
+      "flag": "pick",
+      "stars": 0,
+      "label": null,
+      "source": "user"
+    }
+  },
+  "nothing_to_redo_before_undo": true,
+  "undo": {
+    "line": "{\"v\":1,\"seq\":10,\"ts\":\"2026-01-01T00:00:00.000Z\",\"type\":\"undo\",\"target\":9}",
+    "frames": [
+      "2c3d4e5f60718293a4b5c6d7e8f90a1b"
+    ],
+    "effective": {
+      "2c3d4e5f60718293a4b5c6d7e8f90a1b": {
+        "flag": "reject",
+        "stars": 0,
+        "label": null,
+        "source": "auto"
+      }
+    }
+  },
+  "redo": {
+    "line": "{\"v\":1,\"seq\":11,\"ts\":\"2026-01-01T00:00:00.000Z\",\"type\":\"flag\",\"frames\":[\"2c3d4e5f60718293a4b5c6d7e8f90a1b\"],\"value\":\"pick\",\"via\":\"second_opinion\",\"redo\":9}",
+    "frames": [
+      "2c3d4e5f60718293a4b5c6d7e8f90a1b"
+    ],
+    "effective": {
+      "2c3d4e5f60718293a4b5c6d7e8f90a1b": {
+        "flag": "pick",
+        "stars": 0,
+        "label": null,
+        "source": "user"
+      }
+    }
+  }
+}

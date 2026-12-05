@@ -1,0 +1,10 @@
+description = "Acceptance 18: decide --frame 999 --flag pick on gen/basic (three frames, indices 0 to 2) exits 1 with code invalid_argument and the frame message, checked after the scan; nothing is written"
+fixture = "gen/basic"
+args = ["decide", "{fixture}", "--frame", "999", "--flag", "pick", "--json", "--data-dir", "{tmp}"]
+exit_code = 1
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# expected.json: the validation message of docs/modules/05-ranking-and-auto-cull.md, "no frame {v} in
+# this shoot" with {v} the text given (999 is a decimal index; gen/basic/truth.toml lists three
+# frames), in the keepers.error/1 document of docs/ARCHITECTURE.md §5 (code invalid_argument,
+# exit 1).

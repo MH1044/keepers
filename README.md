@@ -9,9 +9,12 @@ never written.
 `keepers scan` lists every photo in a folder with its EXIF, a stable identity and a thumbnail
 taken from the preview embedded in the file, `keepers score` measures the sharpness, motion
 blur, exposure and noise of each one, `keepers faces` finds the faces in each and says whose
-eyes are closed, with models downloaded on request by `keepers models`, and `keepers group`
-gathers bursts and near-duplicates into groups and cuts the shoot into scenes (modules 00 to 04
-of 12). Nothing culls yet. `docs/ROADMAP.md` lists what comes next and in which order.
+eyes are closed, with models downloaded on request by `keepers models`, `keepers group`
+gathers bursts and near-duplicates into groups and cuts the shoot into scenes, and `keepers
+analyse` runs all of that and culls: every frame becomes a pick, a reject or unflagged, with a
+reason, and `keepers decide`, `undo` and `redo` record your own decisions, which always win
+(modules 00 to 05 of 12). There is no review window yet. `docs/ROADMAP.md` lists what comes next
+and in which order.
 
 ## What it replaces
 
@@ -98,6 +101,26 @@ prints `1 group, 0 singletons, 1 scene; grouped by hash only.`, after one line o
 that the optional similarity model is not installed. With it (351.7 MB: `sh scripts/fetch-models.sh
 --group similarity`, then `KEEPERS_MODELS_DIR=models` as above) frames are compared by content
 and the line ends `grouped by clip similarity.`; add `--json` for the `keepers.groups/1` document.
+
+To cull a folder, run the whole pipeline (scan, score, faces when the models are installed,
+group, cull) in one command:
+
+```sh
+cargo run -q -p keepers-cli -- analyse tests/fixtures/gen/blur-ladder --data-dir target/keepers-data
+```
+
+prints `6 frames: 1 pick, 5 rejects, 0 unflagged.` after the stderr lines about the optional
+models. Add `--json` for the `keepers.cull/1` document, where every frame carries its scores and
+the reasons for its flag ("a sharper frame of this burst was kept", "out of focus"). `keepers
+cull` takes the same command with settings such as `--keep 20` or `--focus strict`, and remembers
+them for the shoot. Your own decisions always win over the automatic ones:
+
+```sh
+cargo run -q -p keepers-cli -- decide tests/fixtures/gen/blur-ladder --frame 1 --flag pick --data-dir target/keepers-data
+```
+
+prints `1 frame changed.`; `keepers undo` and `keepers redo` step through them. They are kept in
+an append-only journal in the data folder, so deleting the cache loses nothing.
 `docs/HANDBOOK.md` explains the options and the output.
 
 The desktop window (a title and the version, for now):

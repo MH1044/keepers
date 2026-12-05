@@ -97,10 +97,11 @@ pub(crate) struct NewScore {
 }
 
 /// Writes scores in one transaction, in the order given, replacing any row of the same frame and
-/// scorer.
+/// scorer. The cull made from the old scores goes with them.
 pub(crate) fn store(cache: &ShootCache, rows: &[NewScore]) -> Result<(), CacheError> {
     let mut conn = open_shoot_db(&cache.data, &cache.shoot)?;
     let tx = conn.transaction()?;
+    tx.execute("DELETE FROM cull", [])?;
     {
         let mut insert = tx.prepare(
             "INSERT OR REPLACE INTO scores (frame_id, scorer, version, value)

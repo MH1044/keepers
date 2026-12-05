@@ -15,6 +15,7 @@ pub mod logging;
 pub mod models;
 pub mod paths;
 pub mod progress;
+pub mod rank;
 pub mod score;
 
 /// The crate version, which the CLI and the app report as the product version.

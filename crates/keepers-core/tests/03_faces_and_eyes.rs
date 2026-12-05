@@ -1927,17 +1927,17 @@ fn faces_columns(db: &Path) -> Vec<(String, String)> {
 }
 
 /// Acceptance 13: the cache is at the current `user_version` (3 from module 03, 4 from module
-/// 04) and its `faces` table, with the columns of `docs/ARCHITECTURE.md` §4, has no BLOB column
-/// and no column named like `embedding` or `vector`. A cache stamped version 2 is rebuilt by the
-/// next scan with the `faces` table.
+/// 04, 5 from module 05) and its `faces` table, with the columns of `docs/ARCHITECTURE.md` §4,
+/// has no BLOB column and no column named like `embedding` or `vector`. A cache stamped version 2
+/// is rebuilt by the next scan with the `faces` table.
 #[test]
 fn acceptance_13_faces_table_has_no_vector_column_and_the_cache_is_current() {
-    assert_eq!(ingest::CACHE_USER_VERSION, 4);
+    assert_eq!(ingest::CACHE_USER_VERSION, 5);
     let tmp = tempfile::tempdir().unwrap();
     let data = tmp.path().join("data");
     let result = scan(&gen_set("basic"), &data);
     let db = db_path(&data, &result);
-    assert_eq!(query_i64(&db, "PRAGMA user_version"), 4);
+    assert_eq!(query_i64(&db, "PRAGMA user_version"), 5);
     let columns = faces_columns(&db);
     let names: Vec<&str> = columns.iter().map(|(name, _)| name.as_str()).collect();
     assert_eq!(
@@ -1975,7 +1975,7 @@ fn acceptance_13_faces_table_has_no_vector_column_and_the_cache_is_current() {
     drop(conn);
     let again = scan(&gen_set("basic"), &data);
     assert_eq!(again.shoot_id.0, result.shoot_id.0);
-    assert_eq!(query_i64(&db, "PRAGMA user_version"), 4);
+    assert_eq!(query_i64(&db, "PRAGMA user_version"), 5);
     assert_eq!(faces_columns(&db).len(), 12, "the faces table is back");
 }
 

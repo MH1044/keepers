@@ -9,10 +9,11 @@ shoot: it lists every photo in a folder with its EXIF, a stable identity and a t
 `keepers score` measures each photo's sharpness, motion blur, exposure and noise. `keepers faces`
 finds the faces in each photo and says whose eyes are closed, with the models `keepers models`
 downloads on request. `keepers group` gathers bursts and near-duplicates into groups and cuts the
-shoot into scenes. Nothing culls yet. The chapters below are added as the roadmap (`ROADMAP.md`)
-progresses: the automatic cull and its reasons (05), the review window (06), export to your
-editor (07), speed and hardware (08), the optional second opinion (09), learning your style (10),
-and installing (11).
+shoot into scenes. `keepers analyse` runs all of that and culls: every frame becomes a pick, a
+reject or unflagged, each with its reasons, and `keepers decide`, `undo` and `redo` record your
+own decisions, which always win. The chapters below are added as the roadmap (`ROADMAP.md`)
+progresses: the review window (06), export to your editor (07), speed and hardware (08), the
+optional second opinion (09), learning your style (10), and installing (11).
 
 ## The command line today
 
@@ -438,6 +439,193 @@ cancelled."`); the hashes and descriptions already computed are kept, and no gro
 When Keepers' own data cannot be read or written, the command exits with 1 and code `io`
 ("Grouping could not read or write Keepers' data: …"); a verified similarity model that fails to
 run exits with 10 and code `model_failed` ("The similarity model failed to run: …").
+
+## The automatic cull: `keepers analyse` and `keepers cull`
+
+`keepers analyse` runs everything in one command: it scans the folder, scores every frame, checks
+the faces when the face models are installed, groups bursts and near-duplicates, and culls:
+
+```sh
+keepers analyse tests/fixtures/gen/blur-ladder --data-dir keepers-data
+```
+
+```text
+Face and eye checks are off: the face models are not installed. Download them with `keepers models download`.
+Grouping by similarity is limited: the similarity model is not installed. Download it with `keepers models download --group similarity` for better groups.
+6 frames: 1 pick, 5 rejects, 0 unflagged.
+```
+
+Every frame becomes a pick, a reject or unflagged (`none`). `keepers cull` is the same command;
+use whichever name reads better. Each stage keeps its results in the shoot's cache, so running it
+again, with any settings, only works out the cull itself afresh. The missing models are not
+needed: without the face models no eyes are judged, and without the similarity model groups are
+made from hashes, each said once on stderr as above, and the exit code is 0.
+
+Each analysed frame gets three components between 0 and 1:
+
+- **focus**: its sharpest tile against the shoot. A frame as sharp as the shoot's 90th percentile,
+  or sharper, scores 1, so a soft frame is soft compared with the rest of the same shoot.
+- **exposure**: 1, less a tenth for each percent of clipped highlights, a fortieth for each percent
+  of crushed shadows, and how far the mean brightness strays outside 0.20 to 0.70.
+- **eyes**: the share of open eyes among the faces whose eyes could be judged (an uncertain face
+  counts half); 1 for a frame without faces, or when the faces were not checked.
+
+`face_focus` is the sharpest face against the shoot's 90th percentile of faces, shown when a face
+was judged (`null` otherwise). The **composite** is `0.5 × focus + 0.2 × exposure + 0.3 × eyes`.
+Then, in order:
+
+1. **Rules** reject a frame whatever its score: motion blur (a strongly one-directional frame whose
+   focus is under 0.60), out of focus (focus under 0.40), face out of focus (the sharpest face
+   under 0.40 in an otherwise sharp frame), eyes closed (a face with both eyes closed, except in a
+   burst where every frame has one, so a burst is never rejected whole for it) and, only with
+   `--reject-exposure`, over- and underexposed as `keepers score` flags them. These levels are
+   `--focus normal`; `lenient` uses 0.25 and 0.45, `strict` 0.55 and 0.75.
+2. **One per group**: of each group of bursts and near-duplicates, the frame with the highest
+   composite (the earliest on a tie) is kept, and the others are rejected, each saying why.
+3. **Keep target**: of the frames left, the best 30% of each scene are picks (rounded, halves up,
+   and at least one per scene; frames that could not be analysed count in the scene's size). The
+   rest stay unflagged.
+
+With `--json` the command prints the `keepers.cull/1` document, here shortened to one frame:
+
+```json
+{"schema":"keepers.cull/1","shoot_id":"7502ecf038c9937ffad9c13eed73eb0d",
+ "settings":{"version":1,"mode":"keep_percent","keep_percent":30,"min_composite":0.6,"per":"scene","one_per_group":true,
+  "reject_closed_eyes":true,"focus":"normal","reject_exposure":false,"strictness":"normal","burst_gap_s":2.0,"style":false},
+ "settings_hash":"689dbfbc94876b60","faces_checked":false,"grouping":"hash_only",
+ "frames":[…,{"index":1,"frame_id":"d6e1bcceb8f367d413081e792b21dacd","path":"IMG_0002.jpg","group":"g0001","scene":"s001",
+  "components":{"focus":0.6635723927782996,"exposure":1.0,"eyes":1.0,"face_focus":null},"composite":0.8317861963891497,
+  "auto":{"flag":"reject","reasons":[{"code":"not_best_in_group","text":"a sharper frame of this burst was kept",
+   "group":"g0001","best":0,"better_by":"focus"}]},
+  "decision":{"flag":"reject","stars":0,"label":null,"source":"auto"}},…],
+ "groups":[{"id":"g0001","members":[0,1,2,3,4,5],"best":0}],"scenes":[{"id":"s001","first":0,"last":5}],"errors":[],
+ "summary":{"frames":6,"pick":1,"reject":5,"none":0,"user_decisions":0}}
+```
+
+`auto` is the automatic decision and `decision` the one that counts: yours when you made one
+(`"source":"user"`, see the next chapter), else the automatic one. `summary` counts the decisions
+that count. Every automatic decision has at least one reason, in this order: the rules that fired,
+then the group, then the keep target. A frame rejected by a rule carries only its rule reasons.
+
+| Code | Text | With |
+|---|---|---|
+| `motion_blur` | motion blur | `angle_deg` |
+| `out_of_focus` | out of focus | `focus`, `threshold` |
+| `subject_out_of_focus` | face out of focus | `face_focus`, `threshold` |
+| `eyes_closed` | eyes closed: 2 of 3 faces | `closed`, `faces` |
+| `overexposed` | overexposed: 7% clipped highlights | `clip_high_pct` |
+| `underexposed` | underexposed: 25% crushed shadows | `crush_low_pct` |
+| `not_best_in_group` | a sharper frame of this burst was kept (or: a frame with open eyes …, a better-exposed frame …, an earlier frame of this burst with the same score was kept) | `group`, `best`, `better_by` |
+| `best_in_group` | best of a burst of 6 | `group`, `size` |
+| `top_percent` | in the top 30% of this scene (or: of the shoot) | `percent`, `rank`, `of` |
+| `below_keep_target` | below the keep target | `rank`, `of` |
+| `above_threshold`, `below_threshold` | score 0.83 is above the threshold 0.80 | `composite`, `threshold` |
+| `not_analysed` | could not be analysed | |
+
+`better_by` names the component the kept frame leads by most, weighted as in the composite, or
+`order` when it leads by none. A frame whose embedded preview cannot be decoded has `null`
+components and composite, is unflagged with `not_analysed`, and is listed under `errors` as in
+`keepers group`. `groups[].best` is the frame kept from each group, or `null` when every frame of
+the group was rejected by a rule or `--no-one-per-group` is given.
+
+The settings:
+
+- `--keep PERCENT` (1 to 100, default 30) and `--per scene|shoot` (default `scene`): how much of
+  each scene, or of the whole shoot, becomes picks.
+- `--mode keep-percent|threshold` and `--min SCORE` (0 to 1, default 0.6): in threshold mode every
+  frame left whose composite is at least `--min` is a pick, whatever the scene.
+- `--focus lenient|normal|strict` (default `normal`): the focus levels above.
+- `--reject-closed-eyes` / `--no-reject-closed-eyes` (rejected by default),
+  `--reject-exposure` / `--no-reject-exposure` (not rejected by default),
+  `--one-per-group` / `--no-one-per-group` (on by default).
+- `--strictness loose|normal|strict`: how alike frames must be to share a group, as for
+  `keepers group`.
+- `--threads N` and `--progress jsonl` work as for `keepers score`; the stages are `scan`, `score`,
+  `faces` (with the face models) and `group`.
+
+Keepers remembers the settings of a shoot: the ones a cull used are recorded in its decision
+journal when they changed, and the next run starts from them, so a flag only needs giving once:
+
+```sh
+keepers cull tests/fixtures/gen/blur-ladder --keep 50 --no-one-per-group --data-dir keepers-data
+keepers cull tests/fixtures/gen/blur-ladder --data-dir keepers-data
+```
+
+prints, after the lines about the models on stderr:
+
+```text
+6 frames: 2 picks, 4 rejects, 0 unflagged.
+6 frames: 2 picks, 4 rejects, 0 unflagged.
+```
+
+A shoot without recorded settings starts from `cull_defaults` in `settings.json` in the data
+folder, read field by field over the defaults (for example `{"cull_defaults":{"keep_percent":20,
+"reject_exposure":true}}`), and without one from the defaults above. `settings_hash` identifies
+the settings, so two documents with the same hash were culled alike.
+
+A value out of range exits with 1 and code `invalid_argument` before anything runs: "keep must
+be between 1 and 100 (got 0)", "min must be between 0 and 1 (got 1.5)", "unknown focus setting
+'blurry' (use lenient, normal or strict)". A `settings.json` that is not valid JSON, or holds a
+value out of range, exits with 1 and code `settings_invalid` ("settings.json is not valid: …").
+When the decision journal cannot be written the code is `journal_write_failed`. A shoot whose
+journal was saved by a newer Keepers is culled and printed, but nothing is recorded in it, and
+stderr says "This shoot was saved by a newer Keepers. Update Keepers to edit it." Ctrl-C and
+errors of the earlier stages exit as they do in those stages' own commands.
+
+## Your own decisions: `keepers decide`, `keepers undo` and `keepers redo`
+
+Your decisions always win over the automatic ones and survive every later cull, whatever the
+settings. `keepers decide` takes one or more frames, by index or by frame id, and one change:
+
+```sh
+keepers decide tests/fixtures/gen/blur-ladder --frame 1 --flag pick --data-dir keepers-data --json
+```
+
+```json
+{"schema":"keepers.decide/1","shoot_id":"7502ecf038c9937ffad9c13eed73eb0d","changed":[{"index":1,"frame_id":"d6e1bcceb8f367d413081e792b21dacd","decision":{"flag":"pick","stars":0,"label":null,"source":"user"}}]}
+```
+
+- `--flag pick|reject|none` sets your flag; `none` means unflagged by you.
+- `--stars 0` to `5` and `--label red|yellow|green|blue|purple|none` set stars and a colour label;
+  they do not touch the flag.
+- `--reset` drops your flag, so the frame goes back to the automatic one; stars and label stay.
+- `--accept-auto` makes the frames' current automatic flags your own, so a later cull with other
+  settings leaves them as they are.
+
+Repeat `--frame` for several frames (`--frame 1 --frame 0`); each is changed once. Without
+`--json` the command says how many frames changed:
+
+```sh
+keepers decide tests/fixtures/gen/blur-ladder --frame 1 --frame 0 --stars 4 --data-dir keepers-data
+```
+
+```text
+2 frames changed.
+```
+
+`keepers undo` takes back the latest decision and `keepers redo` brings back the last one taken
+back; both print the same document for the frames that changed:
+
+```sh
+keepers undo tests/fixtures/gen/blur-ladder --data-dir keepers-data --json
+```
+
+```json
+{"schema":"keepers.decide/1","shoot_id":"7502ecf038c9937ffad9c13eed73eb0d","changed":[{"index":0,"frame_id":"bb1ddf829a310b2411064a012e18bd9b","decision":{"flag":"pick","stars":0,"label":null,"source":"auto"}},{"index":1,"frame_id":"d6e1bcceb8f367d413081e792b21dacd","decision":{"flag":"pick","stars":0,"label":null,"source":"user"}}]}
+```
+
+A new decision after an undo ends what can be redone. With nothing left the commands exit with 1:
+`nothing_to_undo` ("Nothing to undo.") and `nothing_to_redo` ("Nothing to redo."). A frame that is
+not in the shoot exits with 1 and code `invalid_argument` ("no frame 999 in this shoot"), and
+nothing is written. A shoot saved by a newer Keepers exits with 1 and code `read_only_shoot`.
+
+Decisions are kept in the shoot's decision journal, `decisions/<shoot_id>.jsonl` in the data
+folder: one line per decision, only ever added to, written to disk before the command returns.
+An undo is a line of its own and a redo a copy of the decision it brings back, so the journal is
+the full history. Everything else Keepers keeps (the cache, the thumbnails, the shoot index) can
+be deleted and is rebuilt: analysing the folder again gives the same document, your decisions
+included. Before deciding, each of these commands runs the same cached pipeline as `keepers cull`
+with the shoot's recorded settings, so `--accept-auto` accepts the flags you would see now.
 
 ## The window today
 

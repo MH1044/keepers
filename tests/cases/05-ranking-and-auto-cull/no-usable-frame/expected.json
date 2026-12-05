@@ -1,0 +1,53 @@
+{
+  "schema": "keepers.cull/1",
+  "shoot_id": "fff89f78ae6fd54cfde8008253e29f90",
+  "settings": {
+    "version": 1,
+    "mode": "keep_percent",
+    "keep_percent": 30,
+    "min_composite": 0.6,
+    "per": "scene",
+    "one_per_group": true,
+    "reject_closed_eyes": true,
+    "focus": "normal",
+    "reject_exposure": false,
+    "strictness": "normal",
+    "burst_gap_s": 2.0,
+    "style": false
+  },
+  "settings_hash": "689dbfbc94876b60",
+  "faces_checked": false,
+  "grouping": "hash_only",
+  "frames": [],
+  "groups": [],
+  "scenes": [],
+  "errors": [
+    {
+      "path": "bad-box.cr3",
+      "code": "corrupt_container",
+      "message": "bad-box.cr3: the file structure is damaged; skipped."
+    },
+    {
+      "path": "cfa-only.dng",
+      "code": "no_preview",
+      "message": "cfa-only.dng: no usable embedded preview was found; skipped."
+    },
+    {
+      "path": "png-bytes.cr2",
+      "code": "unsupported_format",
+      "message": "png-bytes.cr2: this file's contents do not match its type; skipped."
+    },
+    {
+      "path": "truncated.cr3",
+      "code": "truncated_file",
+      "message": "truncated.cr3: the file ends early (truncated); skipped."
+    }
+  ],
+  "summary": {
+    "frames": 0,
+    "pick": 0,
+    "reject": 0,
+    "none": 0,
+    "user_decisions": 0
+  }
+}

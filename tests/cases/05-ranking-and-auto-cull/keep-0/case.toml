@@ -1,0 +1,9 @@
+description = "Acceptance 18: cull --keep 0 exits 1 with code invalid_argument and the keep message, checked before the scan"
+fixture = "gen/basic"
+args = ["cull", "{fixture}", "--keep", "0", "--json", "--data-dir", "{tmp}"]
+exit_code = 1
+stdout = "expected.json"
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# expected.json: the validation message of docs/modules/05-ranking-and-auto-cull.md, "keep must be
+# between 1 and 100 (got {v})" with {v} the text given, in the keepers.error/1 document of
+# docs/ARCHITECTURE.md §5 (code invalid_argument, exit 1).

@@ -7,7 +7,7 @@
 | 02 | [technical-scores](modules/02-technical-scores.md) | sharpness, motion, exposure and noise per frame, versioned and cached | load-bearing | 01 | Done (2026-12-03) |
 | 03 | [faces-and-eyes](modules/03-faces-and-eyes.md) | model registry and downloads; faces, face sharpness, eyes open or closed | load-bearing | 02 | Done (2026-12-05) |
 | 04 | [groups-and-duplicates](modules/04-groups-and-duplicates.md) | bursts, near-duplicates and scenes | load-bearing | 02, 03 (registry) | Done (2026-12-05) |
-| 05 | [ranking-and-auto-cull](modules/05-ranking-and-auto-cull.md) | composite score, automatic cull with reasons, the decision journal | load-bearing | 03, 04 | Planned |
+| 05 | [ranking-and-auto-cull](modules/05-ranking-and-auto-cull.md) | composite score, automatic cull with reasons, the decision journal | load-bearing | 03, 04 | Done (2026-12-05) |
 | 06 | [culling-ui](modules/06-culling-ui.md) | grid, loupe, compare, keyboard, filters, cull panel, models screen | interface | 05 | Planned |
 | 07 | [export](modules/07-export.md) | XMP sidecars for three editors, merges, backups, undo, copy and move | load-bearing | 05, 06 | Planned |
 | 08 | [performance-and-gates](modules/08-performance-and-gates.md) | bounded parallel pipeline, accelerators, gates with agreement against a human cull | load-bearing | 07 | Planned |

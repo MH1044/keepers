@@ -1,0 +1,35 @@
+description = "Acceptance 9: cull of gen/wedding-mini --json at the default settings without models (hash-only grouping, faces not checked) gives the flags and reason codes of truth.toml: the sigma 8 frames out_of_focus, burst copies after the first not_best_in_group with better_by order, per scene the four least-blurred candidates picks"
+fixture = "gen/wedding-mini"
+args = ["cull", "{fixture}", "--json", "--data-dir", "{tmp}"]
+exit_code = 0
+stdout = "expected.json"
+# {tmp}/models does not exist: no face or similarity model, so grouping is hash-only and faces are
+# not checked (faces_checked false, eyes 1, face_focus null).
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# Where each expected value comes from:
+# - shoot_id, frame ids, paths, scenes, groups, every flag, reason code, best member, rank and of:
+#   tests/fixtures/gen/wedding-mini/truth.toml (expected_* keys and [expected]), worked out by hand
+#   from the construction and the rules of docs/modules/05-ranking-and-auto-cull.md, Scope 1 to 6,
+#   and checked by the generator's own tests against the rules applied to module 02's sharpness,
+#   motion and exposure transcribed. K = (30 n + 50) / 100 = 4 in every scene (n = 12, 14, 14).
+# - Reason texts and extra fields: the reason table of the specification ("in the top 30% of this
+#   scene" with percent 30; "best of a burst of {size}"; the order text for exact ties, since
+#   burst copies are pixel-identical; out_of_focus threshold = T = 0.40 at focus normal).
+# - settings: the defaults of Scope 7; settings_hash: sha256sum of the canonical defaults in the
+#   Design notes, 689dbfbc94876b60.
+# - decision: every frame automatic (no journal decision yet): the automatic flag, stars 0, label
+#   null, source auto. summary: 12 picks, 12 rejects, 16 unflagged, no user decision.
+# - components and composite: focus is tile_max over P90 (the unblurred value, nine unblurred frames
+#   of forty), measured by the generator's own test for each ladder step (1, 0.8694, 0.7024,
+#   0.5597, 0.4666), 0.7638 for the overexposed frames and about 0.0002 for sigma 8; exposure 1 for
+#   every frame without a fault (nothing clipped or crushed, mean luma 0.47 to 0.53), 0 for the
+#   overexposed ones (97% clipped); composite 0.5 focus + 0.2 exposure + 0.3. Written to four
+#   decimals and compared within 0.01: the cull depends on their order, which the flags and ranks
+#   above pin exactly.
+# - errors: none (every file is a JPEG the scan reads and every preview decodes).
+
+[tolerance]
+"/frames/*/components/focus" = { abs = 0.01 }
+"/frames/*/components/exposure" = { abs = 0.01 }
+"/frames/*/composite" = { abs = 0.01 }
+"/frames/*/auto/reasons/*/focus" = { abs = 0.01 }

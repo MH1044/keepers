@@ -2,6 +2,7 @@
 //! `data/index.sqlite` (ADR-0003). Both can be deleted at any time and are rebuilt. Every SQLite
 //! connection is opened here and closed before the function that opened it returns.
 
+pub(crate) mod cull;
 pub(crate) mod faces;
 pub(crate) mod groups;
 pub(crate) mod index;
@@ -21,8 +22,9 @@ use crate::paths::DataDir;
 
 /// The cache schema version (`PRAGMA user_version`). Any other value deletes and rebuilds it.
 /// Version 2 adds the `scores` table (module 02), version 3 the `faces` table (module 03),
-/// version 4 the `hashes`, `embeddings`, `groups`, `group_members` and `scenes` tables (module 04).
-pub const CACHE_USER_VERSION: i32 = 4;
+/// version 4 the `hashes`, `embeddings`, `groups`, `group_members` and `scenes` tables (module 04),
+/// version 5 the `cull` table (module 05).
+pub const CACHE_USER_VERSION: i32 = 5;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -381,8 +383,9 @@ pub(crate) fn load(data: &DataDir, shoot: &ShootId) -> Result<Contents, CacheErr
 /// re-inserted) so that later modules' per-frame rows survive a rescan; frames no longer in the
 /// folder are removed. Score, face, hash and embedding rows go with them, and so do those of a
 /// frame whose preview moved (another file, offset or length) or whose orientation changed, since
-/// its working image is then another image. Every group, member and scene row goes too: grouping
-/// recomputes them on every run. This is explicit SQL: foreign keys are not enforced.
+/// its working image is then another image. Every group, member, scene and cull row goes too:
+/// grouping and the cull recompute them on every run. This is explicit SQL: foreign keys are not
+/// enforced.
 pub(crate) fn store(
     data: &DataDir,
     shoot: &ShootId,
@@ -508,6 +511,7 @@ pub(crate) fn store(
     tx.execute("DELETE FROM group_members", [])?;
     tx.execute("DELETE FROM groups", [])?;
     tx.execute("DELETE FROM scenes", [])?;
+    tx.execute("DELETE FROM cull", [])?;
     tx.commit()?;
     Ok(())
 }
@@ -545,12 +549,12 @@ mod tests {
             .query_row(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'
                  AND name IN ('meta', 'files', 'frames', 'file_errors', 'scores', 'faces',
-                    'hashes', 'embeddings', 'groups', 'group_members', 'scenes')",
+                    'hashes', 'embeddings', 'groups', 'group_members', 'scenes', 'cull')",
                 [],
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(tables, 11);
+        assert_eq!(tables, 12);
     }
 
     #[test]
