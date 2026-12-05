@@ -453,9 +453,10 @@ DOM hooks for the smoke test: the status bar element has `data-testid="status-ba
   is the debug binary (`KEEPERS_APP`, default `target/debug/keepers-app`), sets `KEEPERS_E2E_OPEN`
   and a fresh `KEEPERS_DATA_DIR` for it, reads `[data-testid="status-bar"]`, sends the key through
   the actions endpoint, and counts the `"type":"flag"` lines of the only journal under
-  `decisions/`. The CI job installs `webkit2gtk-driver` and `xvfb` beside Tauri's prerequisites,
-  installs `tauri-driver` with `cargo install --locked`, generates the fixtures, builds the window
-  and `keepers-app` (debug), and runs `xvfb-run -a node app/e2e/smoke.test.mjs`.
+  `decisions/`. The CI job installs WebKitWebDriver (`webkitgtk-webdriver`, or `webkit2gtk-driver`
+  on older images) and `xvfb` beside Tauri's prerequisites, installs `tauri-driver` with
+  `cargo install --locked`, generates the fixtures, builds the window and `keepers-app` (debug),
+  and runs `xvfb-run -a node app/e2e/smoke.test.mjs`.
 - The smoke binary is a debug build with Tauri's `custom-protocol` feature
   (`cargo build -p keepers-app --features tauri/custom-protocol`): without it a binary loads the
   development server's address instead of the built window. A debug build still honours

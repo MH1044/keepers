@@ -146,10 +146,25 @@ jobs:
 
       # Tauri's Linux prerequisites as in `verify`, plus WebKitWebDriver (what tauri-driver drives
       # on Linux) and a virtual display for the window.
+      # WebKitWebDriver is packaged as webkitgtk-webdriver on newer images and webkit2gtk-driver on
+      # older ones; whichever the image has is installed.
       - name: Tauri prerequisites, WebKitWebDriver and xvfb
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev webkit2gtk-driver xvfb
+          driver=""
+          for candidate in webkitgtk-webdriver webkit2gtk-driver; do
+            if apt-cache show "$candidate" 2>/dev/null | grep -q '^Version:'; then
+              driver="$candidate"
+              break
+            fi
+          done
+          if [ -z "$driver" ]; then
+            echo "No WebKitWebDriver package on this image." >&2
+            exit 1
+          fi
+          echo "WebKitWebDriver package: $driver"
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev "$driver" xvfb
+          command -v WebKitWebDriver
 
       - uses: actions/setup-node@v4
         with:
