@@ -2,6 +2,7 @@
 //! `data/index.sqlite` (ADR-0003). Both can be deleted at any time and are rebuilt. Every SQLite
 //! connection is opened here and closed before the function that opened it returns.
 
+pub(crate) mod faces;
 pub(crate) mod index;
 pub(crate) mod scores;
 
@@ -18,8 +19,8 @@ use crate::ingest::{FileError, FileErrorCode, FileId, Format, FrameId, Role, Sho
 use crate::paths::DataDir;
 
 /// The cache schema version (`PRAGMA user_version`). Any other value deletes and rebuilds it.
-/// Version 2 adds the `scores` table (module 02).
-pub const CACHE_USER_VERSION: i32 = 2;
+/// Version 2 adds the `scores` table (module 02), version 3 the `faces` table (module 03).
+pub const CACHE_USER_VERSION: i32 = 3;
 
 const SCHEMA: &str = include_str!("schema.sql");
 
@@ -376,9 +377,9 @@ pub(crate) fn load(data: &DataDir, shoot: &ShootId) -> Result<Contents, CacheErr
 
 /// Replaces a shoot's rows with a scan's. Frames are updated in place (not deleted and
 /// re-inserted) so that later modules' per-frame rows survive a rescan; frames no longer in the
-/// folder are removed. Score rows go with them, and so do the score rows of a frame whose preview
-/// moved (another file, offset or length) or whose orientation changed, since its working image
-/// is then another image. This is explicit SQL: foreign keys are not enforced.
+/// folder are removed. Score and face rows go with them, and so do the score and face rows of a
+/// frame whose preview moved (another file, offset or length) or whose orientation changed, since
+/// its working image is then another image. This is explicit SQL: foreign keys are not enforced.
 pub(crate) fn store(
     data: &DataDir,
     shoot: &ShootId,
@@ -432,15 +433,22 @@ pub(crate) fn store(
                 WHERE frame_id = ?1 AND (preview_file_id IS NOT ?2 OR preview_offset IS NOT ?3
                     OR preview_length IS NOT ?4 OR orientation IS NOT ?5))",
         )?;
+        let mut drop_moved_faces = tx.prepare(
+            "DELETE FROM faces WHERE frame_id = ?1 AND EXISTS (SELECT 1 FROM frames
+                WHERE frame_id = ?1 AND (preview_file_id IS NOT ?2 OR preview_offset IS NOT ?3
+                    OR preview_length IS NOT ?4 OR orientation IS NOT ?5))",
+        )?;
         for fr in &contents.frames {
             let e = &fr.exif;
-            drop_moved_scores.execute(params![
+            let moved = params![
                 fr.frame_id.0,
                 fr.preview_file_id.0,
                 fr.preview_offset as i64,
                 fr.preview_length as i64,
                 i64::from(e.orientation)
-            ])?;
+            ];
+            drop_moved_scores.execute(moved)?;
+            drop_moved_faces.execute(moved)?;
             upsert_frame.execute(params![
                 fr.frame_id.0,
                 i64::from(fr.idx),
@@ -490,6 +498,10 @@ pub(crate) fn store(
         "DELETE FROM scores WHERE frame_id NOT IN (SELECT frame_id FROM frames)",
         [],
     )?;
+    tx.execute(
+        "DELETE FROM faces WHERE frame_id NOT IN (SELECT frame_id FROM frames)",
+        [],
+    )?;
     tx.commit()?;
     Ok(())
 }
@@ -522,12 +534,12 @@ mod tests {
         let tables: i64 = conn
             .query_row(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'
-                 AND name IN ('meta', 'files', 'frames', 'file_errors', 'scores')",
+                 AND name IN ('meta', 'files', 'frames', 'file_errors', 'scores', 'faces')",
                 [],
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(tables, 5);
+        assert_eq!(tables, 6);
     }
 
     #[test]

@@ -79,6 +79,13 @@ fn tile_max(luma: &LumaF64, lap: &[f64], lap_var: f64) -> f64 {
     best
 }
 
+/// `lap_var` alone: the population variance of the Laplacian over interior pixels. Module 03
+/// measures a face crop's sharpness with it.
+pub fn lap_var(luma: &LumaF64) -> f64 {
+    let lap = laplacian_interior(luma);
+    population_variance(|| lap.iter().copied())
+}
+
 /// `sharpness@1` of a luma image (values `Y/255`).
 pub fn sharpness(luma: &LumaF64) -> Sharpness {
     let lap = laplacian_interior(luma);

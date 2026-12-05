@@ -18,8 +18,8 @@ that decides anything lives in the core. This file is capped at five pages; modu
 | JPEG decode, encode, resize | `image` (pure Rust) | MIT OR Apache-2.0 (01) | no C toolchain; scalar resize gives the same result on every CPU |
 | RAW containers, EXIF | in-house TIFF/IFD, ISO-BMFF and RAF readers | n/a (01) | preview extraction differs per format; `kamadak-exif` (BSD-2-Clause) allowed for tag decoding if module 01 prefers it |
 | Parallelism | `rayon` | MIT OR Apache-2.0 (02) | fixed-order reduction keeps results deterministic |
-| ML runtime | `ort` (ONNX Runtime) | MIT OR Apache-2.0; ONNX Runtime MIT (03) | CPU everywhere; DirectML and CoreML optional (08) |
-| Model downloads | `ureq` with rustls | MIT OR Apache-2.0 (03) | small blocking client, no OpenSSL |
+| ML runtime | `ort` 2.0.0-rc.15 with `load-dynamic`: ONNX Runtime 1.32 is loaded at run time from a library file | MIT OR Apache-2.0; ONNX Runtime MIT (03) | CPU everywhere; no binaries fetched at build time; DirectML and CoreML optional (08) |
+| Model downloads | `ureq` 3 with rustls (`ring` provider) and the operating system's root certificates (`rustls-native-certs`) | MIT OR Apache-2.0; `ring` Apache-2.0 AND ISC (03) | small blocking client, no OpenSSL, no CDLA-licensed root bundle |
 | XMP | `quick-xml` | MIT (07) | event stream lets a merge keep foreign content byte for byte |
 | JSON Schema | `jsonschema` | MIT (09) | validates every AI answer |
 | Publik transport | system `curl`, as the reference module does | curl licence (09) | keep `publik.rs` close to the reference |
@@ -29,9 +29,10 @@ that decides anything lives in the core. This file is capped at five pages; modu
 | Licence gate | `cargo-deny`; `license-checker-rseidelsohn` | MIT OR Apache-2.0; BSD-3-Clause (00) | |
 
 Models (ADR-0004, rows in `THIRD_PARTY.md`): **YuNet** face detector from OpenCV Zoo (the folder's
-README says "All files in this directory are licensed under MIT License"); **MediaPipe face landmark**
-model as ONNX (Apache-2.0 upstream; the conversion's licence is recorded at 03); **CLIP ViT-B/32** image
-encoder as ONNX (MIT upstream; the export is chosen at 04). Never InsightFace or any `-NC` weights.
+README says "All files in this directory are licensed under MIT License"); **MediaPipe Face Mesh V2**
+landmark model as ONNX (Apache-2.0 upstream; the QtMeshEditor conversion is Apache-2.0, recorded at 03);
+**CLIP ViT-B/32** image encoder as ONNX (MIT upstream; the export is chosen at 04). Never InsightFace
+or any `-NC` weights.
 
 ## 2. Repository layout
 
@@ -40,10 +41,10 @@ encoder as ONNX (MIT upstream; the export is chosen at 04). Never InsightFace or
     crates/keepers-core/        the library; nothing here knows about Tauri or the terminal
       src/env.rs                injected Clock and cancellation token
       src/ingest/               scan, identity, tiff.rs, bmff.rs, raf.rs, jpeg.rs, exif.rs, preview.rs, thumbs.rs
-      src/cache/                schema.sql, index.sql, scores.rs, open/rebuild
+      src/cache/                schema.sql, index.sql, scores.rs, faces.rs, open/rebuild
       src/score/                luma.rs, sharpness.rs, motion.rs, exposure.rs, noise.rs, working.rs, registry.rs
       src/models/               registry.rs, download.rs, session.rs; registry/models.toml (compiled in)
-      src/faces/                yunet.rs, landmarks.rs, eyes.rs
+      src/faces/                yunet.rs, nms.rs, crop.rs, landmarks.rs, eyes.rs
       src/group/                dhash.rs, clip.rs, components.rs, scenes.rs
       src/rank/                 settings.rs, composite.rs, cull.rs, reasons.rs
       src/journal/              event.rs, append.rs, replay.rs
@@ -98,6 +99,8 @@ the data root at `D` and the cache root at `D/cache` (all tests do this).
     data/decisions/<shoot>.jsonl     decision journal                            SOURCE OF TRUTH
     data/index.sqlite                shoots and their frames                     derived (from journals)
     data/models/<id>/<file>          model weights, SHA-256 verified             re-downloadable
+    data/models/<id>/verified.json   {sha256, size_bytes, mtime_ns} of the last match  derived
+    data/models/onnxruntime/         the ONNX Runtime library (until installers bring it, 11)
     data/exports/<shoot>/<export>.jsonl, data/backups/<shoot>/<export>/…         export undo log, prior sidecars
     data/secrets.json (0600), data/publik-status.json, data/ai-cache/*.sqlite    module 09
     data/style/model.json            module 10                                   derived
@@ -114,7 +117,7 @@ new `shoot_id` = first 16 bytes hex of SHA-256 over `"keepers-shoot-v1\n"` and t
 joined by `\n`. Renaming the folder or adding a card keeps the id. Frame **index** = position in the
 sort by (`capture_ms`, nulls last; primary relative path, bytewise).
 
-**cache.sqlite** (`PRAGMA user_version = 2` from module 02; any mismatch deletes and rebuilds the cache):
+**cache.sqlite** (`PRAGMA user_version = 3` from module 03; any mismatch deletes and rebuilds the cache):
 
 ```sql
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);   -- shoot_id, root, app_version
@@ -189,7 +192,8 @@ is `second_opinion`, on the single `pick` that **Pick this frame** writes for th
 higher `v` makes the shoot read-only with "This shoot was saved by a newer Keepers. Update Keepers to
 edit it."
 
-**Model registry** `crates/keepers-core/registry/models.toml`, compiled in:
+**Model registry** `crates/keepers-core/registry/models.toml`, compiled in (one row of each kind
+shown; the file has the three models and a runtime row for Windows and Linux):
 
 ```toml
 schema = 1
@@ -197,17 +201,31 @@ schema = 1
 id = "yunet-2026may"
 task = "face_detection"            # face_detection | face_landmarks | image_embedding
 file = "face_detection_yunet_2026may.onnx"
-url = "https://github.com/opencv/opencv_zoo/raw/<pinned-commit>/models/face_detection_yunet/face_detection_yunet_2026may.onnx"
-sha256 = "<64 hex, filled at module 03 from the downloaded file>"
-size_bytes = 0                      # filled at module 03
+url = "https://github.com/opencv/opencv_zoo/raw/26cc381e4d2594bb9f47a26eb8fd96c94a13660d/models/face_detection_yunet/face_detection_yunet_2026may.onnx"
+sha256 = "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0"
+size_bytes = 229738
 licence = "MIT"
-source = "OpenCV Zoo"
+source = "OpenCV Zoo, YuNet 2026may (dynamic input shape)"
 group = "faces"                     # faces (needed for eye checks) | similarity (optional)
 [model.input]
 layout = "NCHW"
 colour = "BGR"
 dynamic = true
+
+[[runtime]]                         # the ONNX Runtime library inside a published wheel (a zip)
+platform = "windows-x86_64"
+url = "https://files.pythonhosted.org/packages/a9/3e/27039badc39a1b01628b6b40b1ff1bf4a886e6dfb2f311c483606b7c86f7/onnxruntime-1.32.0-cp312-cp312-win_amd64.whl"
+sha256 = "efe7456952c243a05a53d5b8732953625144642c2f3989094277f6217f0c0c40"
+size_bytes = 16698767
+member = "onnxruntime/capi/onnxruntime.dll"
+file = "onnxruntime.dll"            # saved as <models>/onnxruntime/<file>
+licence = "MIT"
+source = "ONNX Runtime 1.32.0 (Microsoft), the C API library inside the PyPI wheel"
 ```
+
+A model file counts as verified while `<models>/<id>/verified.json` (`{"sha256","size_bytes",
+"mtime_ns"}`, written when its hash last matched the registry) agrees with the registry and with
+the file's current size and modification time; otherwise it is hashed again before use.
 
 **XMP sidecars** (written only by Export): byte-exact examples for Lightroom Classic, Capture One and
 darktable, and the merge rules, are in `docs/modules/07-export.md` (ADR-0005).

@@ -7,9 +7,11 @@
 pub mod cache;
 pub mod env;
 pub mod error;
+pub mod faces;
 pub mod ingest;
 pub mod journal;
 pub mod logging;
+pub mod models;
 pub mod paths;
 pub mod progress;
 pub mod score;

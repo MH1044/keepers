@@ -21,11 +21,22 @@ tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 rayon = "1"
 libm = "0.2"
+# The compiled-in model registry (`registry/models.toml`).
+toml = { workspace = true }
+# ONNX Runtime is loaded at run time from a library file (`load-dynamic`): no binaries are
+# downloaded at build time, so no TLS stack with a refused licence is pulled in (module 03).
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic"] }
+# Model downloads: rustls with the `ring` provider set explicitly and the operating system's root
+# certificates, never webpki-roots (CDLA-Permissive-2.0 is outside the licence allow list).
+ureq = { version = "3.5", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-native-certs = "0.8"
 
 [dev-dependencies]
 regex = { workspace = true }
-toml = { workspace = true }
 ignore = "0.4"
 keepers-fixtures = { path = "../keepers-fixtures" }
 proptest = { workspace = true }
 tempfile = { workspace = true }
+# A localhost fake server for the model download tests.
+tiny_http = "0.12"

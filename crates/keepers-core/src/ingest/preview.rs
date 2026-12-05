@@ -177,7 +177,8 @@ pub(crate) const WORKING_EDGE: u32 = 1024;
 
 /// Width and height after fitting the long edge to `target`: the short edge becomes
 /// `round(short × target / long)`, at least 1. An image already within `target` keeps its size.
-pub(crate) fn fitted_size(width: u32, height: u32, target: u32) -> (u32, u32) {
+/// The working image (module 02) and the face detector's inputs (module 03) are sized by it.
+pub fn fitted_size(width: u32, height: u32, target: u32) -> (u32, u32) {
     let long = width.max(height);
     if long <= target || long == 0 {
         return (width, height);

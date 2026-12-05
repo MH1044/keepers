@@ -22,3 +22,12 @@ CREATE TABLE file_errors (rel_path TEXT PRIMARY KEY, code TEXT NOT NULL, message
 CREATE TABLE scores (frame_id TEXT NOT NULL REFERENCES frames ON DELETE CASCADE,
   scorer TEXT NOT NULL, version INTEGER NOT NULL, value TEXT NOT NULL,  -- JSON per scorer
   PRIMARY KEY (frame_id, scorer));
+-- Module 03. Boxes, measurements and eye states only: no face vector is ever computed or stored.
+-- Like scores, the scan's store deletes the rows of removed frames and of frames whose preview or
+-- orientation changed.
+CREATE TABLE faces (frame_id TEXT NOT NULL REFERENCES frames ON DELETE CASCADE, n INTEGER NOT NULL,
+  x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL,   -- 0..1, oriented preview
+  det_score REAL NOT NULL, sharpness REAL, ear_left REAL, ear_right REAL,
+  eyes TEXT NOT NULL CHECK (eyes IN ('open','closed','uncertain','too_small')),
+  version INTEGER NOT NULL, PRIMARY KEY (frame_id, n));
+CREATE INDEX faces_eyes ON faces(eyes);

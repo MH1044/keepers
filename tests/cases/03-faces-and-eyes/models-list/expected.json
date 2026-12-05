@@ -1,0 +1,32 @@
+{
+  "schema": "keepers.models/1",
+  "models": [
+    {
+      "id": "yunet-2026may",
+      "task": "face_detection",
+      "group": "faces",
+      "size_bytes": 229738,
+      "installed": false,
+      "verified": false,
+      "licence": "MIT"
+    },
+    {
+      "id": "facemesh-v2",
+      "task": "face_landmarks",
+      "group": "faces",
+      "size_bytes": 4920979,
+      "installed": false,
+      "verified": false,
+      "licence": "Apache-2.0"
+    },
+    {
+      "id": "clip-vit-b32",
+      "task": "image_embedding",
+      "group": "similarity",
+      "size_bytes": 351686194,
+      "installed": false,
+      "verified": false,
+      "licence": "MIT"
+    }
+  ]
+}

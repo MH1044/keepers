@@ -1,8 +1,8 @@
 # ADR-0004: YuNet, MediaPipe face landmarks with the eye aspect ratio, CLIP ViT-B/32; no aesthetic model in v1
 
-- **Status:** Proposed until modules 03 and 04 (the face-landmark conversion's licence and the
-  eye-state gate are settled at 03; the CLIP export at 04)
-- **Date:** 2026-10-27
+- **Status:** Proposed until module 04 (the face models, the landmark conversion's licence and
+  the runtime were settled at 03, see "Settled at module 03"; the CLIP export is chosen at 04)
+- **Date:** 2026-10-27; updated 2026-12-03 (module 03)
 
 ## Context
 
@@ -41,6 +41,33 @@ face models everything else still works and the app says faces were not checked.
   a small classifier trained on a licensed set; that decision supersedes this record.
 - CLIP embeddings are stored per frame (512 floats); they describe content, not identity, and
   the schema has no face vector.
+
+## Settled at module 03
+
+- **Face detector**: YuNet 2026may from the OpenCV Zoo, the dynamic-input-shape export, pinned
+  to commit `26cc381e` (MIT, from the model folder's README). It runs at two scales of the
+  working image (long edge 640 and 320) and is decoded as OpenCV's `FaceDetectorYN` does.
+- **Landmarks**: MediaPipe Face Mesh V2, the 478-point graph of the Face Landmarker with a
+  256 × 256 input, as the ONNX conversion published by QtMeshEditor on Hugging Face (pinned to
+  revision `32714088`). The conversion is published under Apache-2.0, the licence of MediaPipe's
+  own model, with a numerical-parity check against MediaPipe; a permissively licensed conversion
+  exists, so the eye check needs no other route. It replaces the 192 × 192 Face Mesh V1 assumed
+  at planning, so face crops are 256 × 256. Only the 478 points are used; the model's
+  face-presence output is not.
+- **Eye state**: the eye aspect ratio on six points per eye, closed under 0.18 and open from
+  0.25, with "uncertain" in between, for a turned head, or when the points cannot be computed.
+  The 90% gate is measured on the CC0 set (`docs/TESTING.md` §6).
+- **Runtime**: ONNX Runtime 1.32.0 (MIT), used through `ort` 2.0.0-rc.15 with `load-dynamic`:
+  the library is a file loaded when faces are first checked (from `ORT_DYLIB_PATH`, the models
+  folder, or next to the program), not linked at build time. `ort`'s build-time download of
+  binaries was rejected because its TLS stack pulls a root-certificate crate under
+  CDLA-Permissive-2.0, which is outside the allow list of ADR-0002. Until installers bring the
+  library (module 11), `scripts/fetch-models.sh` takes it from the published `onnxruntime` wheel,
+  pinned by SHA-256 in the registry. Every session runs one intra-op and one inter-op thread, on
+  the CPU, so results do not depend on how many frames run at once; ONNX Runtime's telemetry is
+  switched off.
+- **Downloads**: `ureq` with rustls and the operating system's root certificates, only on the
+  user's command, to a part file that is resumed, hashed and only then renamed into place.
 
 ## Alternatives considered
 

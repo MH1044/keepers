@@ -14,6 +14,8 @@ use keepers_core::error::{ErrorDocument, ExitCode};
 use serde::Serialize;
 
 mod commands {
+    pub mod faces;
+    pub mod models;
     pub mod scan;
     pub mod score;
 }
@@ -48,6 +50,12 @@ enum Command {
 
     /// Measure sharpness, motion blur, exposure and noise of every photo in a folder
     Score(commands::score::ScoreArgs),
+
+    /// List, download or verify the face and similarity models
+    Models(commands::models::ModelsArgs),
+
+    /// Find the faces in every photo of a folder and say whose eyes are closed
+    Faces(commands::faces::FacesArgs),
 
     /// Any command this version does not know.
     #[command(external_subcommand)]
@@ -196,6 +204,8 @@ fn run_with(argv: &[OsString], fixed_clock: Option<&str>, process: &Process<'_>)
     match cli.command {
         Some(Command::Scan(args)) => finish(commands::scan::run(&args, json, &ctx)),
         Some(Command::Score(args)) => finish(commands::score::run(&args, json, &ctx)),
+        Some(Command::Models(args)) => finish(commands::models::run(&args, json, &ctx)),
+        Some(Command::Faces(args)) => finish(commands::faces::run(&args, json, &ctx)),
         Some(Command::Unknown(args)) => {
             let name = args
                 .first()
@@ -423,5 +433,53 @@ mod tests {
         }
         let out = run(&argv(&["score", "--json"]), None);
         assert_eq!(out.exit, ExitCode::Usage);
+    }
+
+    #[test]
+    fn models_and_faces_are_wired_with_their_flags() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = tmp.path().to_string_lossy().into_owned();
+        let out = run(
+            &argv(&["models", "list", "--json", "--data-dir", &data]),
+            None,
+        );
+        assert_eq!(out.exit, ExitCode::Ok);
+        assert!(out.stdout.starts_with("{\"schema\":\"keepers.models/1\""));
+        let out = run(&argv(&["models", "verify", "--data-dir", &data]), None);
+        assert_eq!(out.exit, ExitCode::Ok);
+        assert!(out.stdout.contains("not installed"));
+        for bad in [
+            vec!["models", "download", "--group", "eyes", "--json"],
+            vec!["models", "download", "--progress", "xml", "--json"],
+            vec!["models", "--json"],
+            vec!["models", "fetch", "--json"],
+        ] {
+            let out = run(&argv(&bad), None);
+            assert_eq!(out.exit, ExitCode::Usage, "{bad:?}");
+            assert!(out.stdout.contains("\"code\":\"usage\""), "{bad:?}");
+        }
+        let out = run(
+            &argv(&[
+                "faces",
+                "no-such-folder",
+                "--json",
+                "--data-dir",
+                &data,
+                "--threads",
+                "2",
+                "--progress",
+                "jsonl",
+            ]),
+            None,
+        );
+        assert_eq!(out.exit, ExitCode::Usage);
+        assert_eq!(
+            out.stdout,
+            "{\"schema\":\"keepers.error/1\",\"code\":\"not_a_folder\",\"message\":\"Not a folder: no-such-folder\"}\n"
+        );
+        let out = run(&argv(&["faces", ".", "--threads", "two", "--json"]), None);
+        assert_eq!(out.exit, ExitCode::Usage);
+        let help = run(&argv(&["--help"]), None);
+        assert!(help.stdout.contains("models") && help.stdout.contains("faces"));
     }
 }

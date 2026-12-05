@@ -1,0 +1,7 @@
+description = "Downloads and verification: models verify --json with nothing installed has nothing to hash, prints the same document as models list (every row not installed, not verified) and exits 0"
+args = ["models", "verify", "--json"]
+exit_code = 0
+stdout = "expected.json"
+# {tmp}/models is the default models folder of the case's fresh data folder; it does not exist.
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# expected.json: the registry rows of docs/modules/03-faces-and-eyes.md, as in models-list.

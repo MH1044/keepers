@@ -1,0 +1,53 @@
+{
+  "schema": "keepers.faces/1",
+  "shoot_id": "4c2a2d8e6d55f081851e466879afbc0e",
+  "checked": false,
+  "reason": "models_missing",
+  "frames": [
+    {
+      "index": 0,
+      "frame_id": "5848f12455c641d990c1e56af9376328",
+      "checked": false,
+      "reason": "models_missing",
+      "count": null,
+      "judged": null,
+      "closed": null,
+      "uncertain": null,
+      "too_small": null,
+      "summary": "faces not checked",
+      "faces": []
+    },
+    {
+      "index": 1,
+      "frame_id": "f16cb454151219a9dfaae84961d5f505",
+      "checked": false,
+      "reason": "models_missing",
+      "count": null,
+      "judged": null,
+      "closed": null,
+      "uncertain": null,
+      "too_small": null,
+      "summary": "faces not checked",
+      "faces": []
+    },
+    {
+      "index": 2,
+      "frame_id": "c084fc703e347bb6e1ab02cccb1b6cc4",
+      "checked": false,
+      "reason": "models_missing",
+      "count": null,
+      "judged": null,
+      "closed": null,
+      "uncertain": null,
+      "too_small": null,
+      "summary": "faces not checked",
+      "faces": []
+    }
+  ],
+  "errors": [],
+  "summary": {
+    "frames": 3,
+    "checked": 0,
+    "recomputed": 0
+  }
+}

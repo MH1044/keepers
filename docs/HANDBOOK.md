@@ -6,11 +6,12 @@ The user guide. It grows one module at a time, and every example in it has been 
 
 Keepers is pre-alpha. The build, the tests and the command line exist. `keepers scan` opens a
 shoot: it lists every photo in a folder with its EXIF, a stable identity and a thumbnail.
-`keepers score` measures each photo's sharpness, motion blur, exposure and noise. Nothing culls
-yet. The chapters below are added as the roadmap (`ROADMAP.md`) progresses: faces and eyes (03),
-bursts and near-duplicates (04), the automatic cull and its reasons (05), the review window (06),
-export to your editor (07), speed and hardware (08), the optional second opinion (09), learning
-your style (10), and installing (11).
+`keepers score` measures each photo's sharpness, motion blur, exposure and noise. `keepers faces`
+finds the faces in each photo and says whose eyes are closed, with the models `keepers models`
+downloads on request. Nothing culls yet. The chapters below are added as the roadmap
+(`ROADMAP.md`) progresses: bursts and near-duplicates (04), the automatic cull and its reasons
+(05), the review window (06), export to your editor (07), speed and hardware (08), the optional
+second opinion (09), learning your style (10), and installing (11).
 
 ## The command line today
 
@@ -199,6 +200,151 @@ Ctrl-C stops scoring before the next frame and exits with 5 (`"message":"Scoring
 cancelled."`); the frames already measured are kept. When Keepers' own data cannot be read or
 written, the command exits with 1 and code `io` ("Scoring could not read or write Keepers' data:
 …").
+
+## The models: `keepers models`
+
+Finding faces and judging eyes needs two small models, which Keepers downloads only when you ask,
+shows the size of first, and checks against a SHA-256 fixed in Keepers itself. A third, larger
+model is for grouping similar frames by content (module 04). List them:
+
+```sh
+keepers models list --data-dir keepers-data
+```
+
+```text
+yunet-2026may: face detection, group faces, 0.2 MB, MIT; not installed.
+facemesh-v2: face landmarks, group faces, 4.9 MB, Apache-2.0; not installed.
+clip-vit-b32: image embedding, group similarity, 351.7 MB, MIT; not installed.
+```
+
+With `--json` this is the `keepers.models/1` document:
+
+```json
+{"schema":"keepers.models/1","models":[{"id":"yunet-2026may","task":"face_detection","group":"faces",
+ "size_bytes":229738,"installed":false,"verified":false,"licence":"MIT"}, …]}
+```
+
+`installed` says the file is there; `verified` says its checksum matched and the file has not
+changed since. Listing never reads the files, so it is instant.
+
+The models live in the `models` folder of Keepers' data (`--data-dir`, `KEEPERS_DATA_DIR` or the
+platform's data folder, as for `keepers scan`), one folder per model; the `KEEPERS_MODELS_DIR`
+environment variable puts them anywhere else. `keepers models download` fetches the face models
+that are not verified yet; `--group similarity` fetches the large one and `--group all` both.
+Before each file it names the model and its size on stderr:
+
+```sh
+keepers models download --data-dir keepers-data
+```
+
+```text
+Downloading yunet-2026may (0.2 MB).
+Downloading facemesh-v2 (4.9 MB).
+yunet-2026may: face detection, group faces, 0.2 MB, MIT; installed and verified.
+facemesh-v2: face landmarks, group faces, 4.9 MB, Apache-2.0; installed and verified.
+clip-vit-b32: image embedding, group similarity, 351.7 MB, MIT; not installed.
+```
+
+Each file is written beside its final name first and only takes that name once its checksum
+matches; an interrupted download continues where it stopped next time, and a file that does not
+match is deleted:
+
+```json
+{"schema":"keepers.error/1","code":"checksum_mismatch","message":"The download of facemesh-v2 did not match its checksum and was deleted. Try again."}
+```
+
+Other failures are `offline` ("Could not download models: no connection."), `http` ("Could not
+download facemesh-v2: the server answered 404.") and `io`; each exits with 3, and Ctrl-C exits
+with 5 ("The download was cancelled."). `--progress jsonl` reports the bytes written, one line per
+MiB. A model you copied into the folder yourself is checked rather than fetched again.
+
+`keepers models verify` reads every installed model again and compares its checksum:
+
+```sh
+keepers models verify
+```
+
+```text
+yunet-2026may: face detection, group faces, 0.2 MB, MIT; installed and verified.
+facemesh-v2: face landmarks, group faces, 4.9 MB, Apache-2.0; installed and verified.
+clip-vit-b32: image embedding, group similarity, 351.7 MB, MIT; not installed.
+```
+
+A file that no longer matches is named on stderr ("Model facemesh-v2 is damaged (checksum
+mismatch). Download it again in Settings > Models.") and the command exits with 3.
+
+The models run on ONNX Runtime 1.32, a library that is not part of Keepers yet: the installers
+will bring it (module 11). Until then Keepers looks for it at the path in `ORT_DYLIB_PATH`, then
+in the models folder's `onnxruntime` folder, then next to the `keepers` program. From a copy of
+the source, `sh scripts/fetch-models.sh` downloads the face models and the library for Windows or
+Linux into `models/`, checking every checksum.
+
+## Faces and eyes: `keepers faces`
+
+`keepers faces` scans the folder exactly as `keepers scan` does, then looks for faces in every
+frame:
+
+```sh
+KEEPERS_MODELS_DIR=models keepers faces tests/fixtures/cc0 --data-dir keepers-data
+```
+
+```text
+11 of 11 frames checked for faces, 11 recomputed; 0 errors.
+```
+
+Faces are found on the 1024-pixel working image, looked at twice (reduced to 640 and to 320
+pixels) so that small faces in a group and a face filling the frame are both found. Each face is
+then cut out of the full embedded preview, turned so its eyes are level, and measured:
+
+- **sharpness**: how much fine detail the face holds, the same measure as the frame's `lap_var`
+  but on the face alone, so a sharp background cannot hide a soft face. Compare it between
+  frames of the same person.
+- **eyes**: `open`, `closed`, `uncertain` or `too_small`. Each eye's openness is its height over
+  its width (the eye aspect ratio, `ear_left` and `ear_right` for the person's own left and right
+  eye): under 0.18 is closed, 0.25 or more is open. A face is `closed` when both eyes are closed,
+  `open` when both are open, and `uncertain` otherwise, and also when the head is turned so far
+  that one eye looks less than half as wide as the other. A face whose crop would be under 64
+  pixels of the preview is `too_small` and gets no sharpness and no eye judgement.
+
+With `--json` the command prints the `keepers.faces/1` document. One frame of it, shortened:
+
+```json
+{"schema":"keepers.faces/1","shoot_id":"c88d5fcfffcfe2db1c417d29b322542d","checked":true,"reason":null,
+ "frames":[{"index":0,"frame_id":"902d29d026115894c09245d116d771ca","checked":true,"reason":null,
+  "count":1,"judged":1,"closed":0,"uncertain":0,"too_small":0,"summary":"1 face, 0 with eyes closed",
+  "faces":[{"n":0,"box":[0.4176…,0.1993…,0.1407…,0.2076…],"det_score":0.9370…,"sharpness":0.0211…,
+   "ear_left":0.2853…,"ear_right":0.2782…,"eyes":"open"}]}, …],
+ "errors":[],"summary":{"frames":11,"checked":11,"recomputed":11}}
+```
+
+`box` is the face's left edge, top, width and height as fractions of the upright preview, so it
+fits a picture of any size. Faces are numbered from left to right. `judged` counts the faces whose
+eyes are open or closed; `summary` reads "no faces", "1 face, 0 with eyes closed" or "3 faces, 1
+with eyes closed". Keepers never recognises who a face belongs to and stores no description of
+a face, only its box, its measurements and its eye state.
+
+Results are kept in the shoot's cache like the scores, so checking the same folder again is quick
+and says `0 recomputed`; `--threads N` and `--progress jsonl` (a `faces` stage) work as for
+`keepers score`, and the numbers are the same whatever the thread count. A frame whose embedded
+preview cannot be decoded is listed under `errors` with code `preview_decode_failed` ("…: the
+embedded preview could not be decoded; faces not checked.") and tried again next time.
+
+Without the models, or without the ONNX Runtime library, everything else still works: every frame
+says `"checked":false`, a `reason` (`models_missing`, `model_damaged` or `runtime_missing`) and
+`"summary":"faces not checked"`, the command exits with 0, and one line on stderr says what to do:
+
+```text
+Face and eye checks are off: the face models are not installed. Download them with `keepers models download`.
+```
+
+The other two lines are "Model … is damaged (checksum mismatch). Download it again in Settings >
+Models." and "Face and eye checks are off: the ONNX Runtime library was not found. Put it in the
+models folder or next to Keepers."
+
+Ctrl-C stops the face checks before the next frame and exits with 5 (`"message":"Face and eye
+checks were cancelled."`); the frames already checked are kept. When Keepers' own data cannot be
+read or written, the command exits with 1 and code `io` ("Face checks could not read or write
+Keepers' data: …"); a verified model that fails to run exits with 10 and code `model_failed`.
 
 ## The window today
 

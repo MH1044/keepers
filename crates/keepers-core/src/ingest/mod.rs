@@ -21,7 +21,8 @@ use serde::{Deserialize, Serialize};
 
 pub use crate::cache::{CACHE_USER_VERSION, CacheError, ShootCache};
 pub use identity::{FileId, FrameId, ShootId, file_id};
-pub use preview::{PreviewError, parse_bytes, read_preview_bytes, working_image};
+pub use preview::{PreviewError, fitted_size, parse_bytes, read_preview_bytes, working_image};
+pub(crate) use preview::{WORKING_EDGE, decode_oriented};
 pub use scan::scan;
 
 use crate::paths::DataDir;

@@ -48,6 +48,11 @@ impl DataDir {
         self.logs_dir().join("keepers.log")
     }
 
+    /// `data/models/`, the default models folder (`KEEPERS_MODELS_DIR` overrides it).
+    pub fn models_dir(&self) -> PathBuf {
+        self.data.join("models")
+    }
+
     /// `cache/shoots/`.
     pub fn shoots_dir(&self) -> PathBuf {
         self.cache.join("shoots")
@@ -97,6 +102,7 @@ mod tests {
             root.join("decisions").join(format!("{}.jsonl", shoot.0))
         );
         assert_eq!(d.log_path(), root.join("logs").join("keepers.log"));
+        assert_eq!(d.models_dir(), root.join("models"));
         let shoot_dir = root.join("cache").join("shoots").join(&shoot.0);
         assert_eq!(d.shoot_dir(&shoot), shoot_dir);
         assert_eq!(d.cache_db_path(&shoot), shoot_dir.join("cache.sqlite"));

@@ -7,9 +7,10 @@ never written.
 
 **Status: pre-alpha.** The repository, build, tests and continuous integration exist;
 `keepers scan` lists every photo in a folder with its EXIF, a stable identity and a thumbnail
-taken from the preview embedded in the file, and `keepers score` measures the sharpness, motion
-blur, exposure and noise of each one (modules 00 to 02 of 12). Nothing culls yet.
-`docs/ROADMAP.md` lists what comes next and in which order.
+taken from the preview embedded in the file, `keepers score` measures the sharpness, motion
+blur, exposure and noise of each one, and `keepers faces` finds the faces in each and says whose
+eyes are closed, with models downloaded on request by `keepers models` (modules 00 to 03 of 12).
+Nothing culls yet. `docs/ROADMAP.md` lists what comes next and in which order.
 
 ## What it replaces
 
@@ -70,8 +71,21 @@ cargo run -q -p keepers-cli -- score tests/fixtures/gen/blur-ladder --data-dir t
 ```
 
 prints `6 of 6 frames scored, 6 recomputed; 0 errors.`; the scores are cached, so a second run
-says `0 recomputed`. Add `--json` for the `keepers.scores/1` document. `docs/HANDBOOK.md` explains
-the options and the output.
+says `0 recomputed`. Add `--json` for the `keepers.scores/1` document.
+
+Face and eye checks need two small models (about 5 MB) and the ONNX Runtime library, none of
+which is in the repository. Fetch them, checksum-verified, into `models/`, then check the CC0
+test photos:
+
+```sh
+sh scripts/fetch-models.sh
+KEEPERS_MODELS_DIR=models cargo run -q -p keepers-cli -- faces tests/fixtures/cc0 --data-dir target/keepers-data
+```
+
+prints `11 of 11 frames checked for faces, 11 recomputed; 0 errors.`; add `--json` for the
+`keepers.faces/1` document with every face, its sharpness and its eye state. Without the models
+every frame says `faces not checked` and one line on stderr says why. `keepers models list`
+shows what is installed. `docs/HANDBOOK.md` explains the options and the output.
 
 The desktop window (a title and the version, for now):
 
@@ -91,8 +105,9 @@ For development with live reload of the window: `npm --prefix app run tauri dev`
 | `crates/keepers-fixtures/` | the seeded fixture generator, bit-identical on Windows and Linux |
 | `app/` | the React window; `app/src-tauri/` the Tauri host that only marshals |
 | `tests/cases/` | golden cases, one directory per module |
-| `tests/fixtures/` | the fixture manifest; generated files are not committed |
-| `scripts/` | `verify.sh`, `verify.ps1`, `release-check.sh`, `fetch-raw-samples.sh` |
+| `tests/fixtures/` | the fixture manifest and the CC0 face photos; generated files are not committed |
+| `scripts/` | `verify.sh`, `verify.ps1`, `release-check.sh`, `fetch-raw-samples.sh`, `fetch-models.sh` |
+| `models/` | not committed: model files and the ONNX Runtime library fetched by `fetch-models.sh` |
 | `docs/` | product, architecture, testing, roadmap, one spec per module, decision records |
 
 ## Documents

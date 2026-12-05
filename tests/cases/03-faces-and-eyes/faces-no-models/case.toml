@@ -1,0 +1,13 @@
+description = "Acceptance 11: faces of gen/basic --json with no models installed exits 0; the document and every frame say checked false with reason models_missing, unchecked frames carry null counts, the summary 'faces not checked' and no faces; summary frames 3, checked 0, recomputed 0 (the stderr line is checked by the CLI test)"
+fixture = "gen/basic"
+args = ["faces", "{fixture}", "--json"]
+exit_code = 0
+stdout = "expected.json"
+# {tmp}/models is the default models folder of the case's fresh data folder; it does not exist.
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# Identities (docs/ARCHITECTURE.md §4, ADR-0006), computed by hand from the generated files:
+# each frame_id is the first 16 bytes hex of SHA-256 over "keepers-file-v1\n", the file size as
+# a little-endian u64 and the file's first and last 65,536 bytes (IMG_0001.jpg 352,697 bytes,
+# IMG_0002.jpg 310,215, IMG_0003.jpg 399,893); shoot_id the same over "keepers-shoot-v1\n" and
+# the sorted frame ids joined by "\n". The same method gives the blur-ladder ids recorded in its
+# truth.toml. Indexes follow DateTimeOriginal 15:02:11, :12 and :13 (gen/basic/truth.toml).

@@ -1,0 +1,116 @@
+# Labels for the CC0 face set, written by looking at each image before any face or eye code ran.
+# They are the reference for the face-count and eye-state tests of module 03; never edit them to
+# match a result.
+#
+# Per image:
+#   file     the image in this folder (a 1280 px wide copy of the source, metadata removed)
+#   source   the Wikimedia Commons file page; every image is CC0 1.0 there
+#   clear    true when every face is frontal and wider than 80 px, so the face count is certain
+#   faces    how many human faces are visible
+# Per face, in no particular order:
+#   centre   [x, y] of the face as fractions of the image width and height (about +-0.05)
+#   eyes     "open", "closed", or "unsure" when a person cannot tell (excluded from eye scoring)
+
+schema = 1
+
+[[image]]
+file = "always-smile.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Always_smile_(Unsplash).jpg"
+clear = true
+faces = 1
+[[image.face]]
+centre = [0.49, 0.29]
+eyes = "open"
+
+[[image]]
+file = "quiet-moment.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Finding_A_Quiet_Moment_(Unsplash).jpg"
+clear = true
+faces = 1
+[[image.face]]
+centre = [0.48, 0.34]
+eyes = "closed"
+
+[[image]]
+file = "closed-eye-smile.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Closed_eye_smile_(Unsplash).jpg"
+clear = true
+faces = 1
+[[image.face]]
+centre = [0.48, 0.37]
+eyes = "closed"
+
+[[image]]
+file = "closed-eyes-beard.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Closed_Eyes_(Unsplash).jpg"
+clear = true
+faces = 1
+[[image.face]]
+centre = [0.46, 0.22]
+eyes = "closed"
+
+[[image]]
+file = "curly-hair-close-up.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Curly_hair_and_freckles_man_(Unsplash).jpg"
+clear = true
+faces = 1
+[[image.face]]
+centre = [0.44, 0.53]
+eyes = "open"
+
+[[image]]
+file = "grey-hair-glasses.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Gray-haired_man_portrait_(Unsplash).jpg"
+clear = true
+faces = 1
+[[image.face]]
+centre = [0.53, 0.44]
+eyes = "open"
+
+[[image]]
+file = "hat-and-wrinkles.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Man_with_wrinkles_and_cap_(Unsplash).jpg"
+clear = true
+faces = 1
+[[image.face]]
+centre = [0.42, 0.52]
+eyes = "open"
+
+[[image]]
+file = "backs-to-camera.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Couple_Goals_(Unsplash).jpg"
+clear = true
+faces = 0
+
+[[image]]
+file = "school-friends.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Good_Old_School_Friends_(Unsplash).jpg"
+clear = true
+faces = 2
+[[image.face]]
+centre = [0.50, 0.27]
+eyes = "unsure"
+[[image.face]]
+centre = [0.72, 0.30]
+eyes = "open"
+
+[[image]]
+file = "father-and-daughter.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Father_and_Daughter_(Unsplash).jpg"
+clear = false
+faces = 2
+[[image.face]]
+centre = [0.36, 0.36]
+eyes = "unsure"
+[[image.face]]
+centre = [0.26, 0.64]
+eyes = "closed"
+
+[[image]]
+file = "over-the-shoulder.jpg"
+source = "https://commons.wikimedia.org/wiki/File:Outdoor_portrait_(Unsplash).jpg"
+clear = false
+faces = 1
+[[image.face]]
+centre = [0.44, 0.47]
+eyes = "open"

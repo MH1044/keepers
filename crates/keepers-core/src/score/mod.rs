@@ -31,7 +31,7 @@ pub use noise::{Noise, noise};
 pub use registry::{
     ExposureScorer, MotionScorer, NoiseScorer, Scorer, SharpnessScorer, builtin_scorers,
 };
-pub use sharpness::{Sharpness, laplacian_interior, sharpness};
+pub use sharpness::{Sharpness, lap_var, laplacian_interior, sharpness};
 
 use crate::cache::scores::{self, NewScore};
 use crate::cache::{CacheError, ShootCache};
@@ -241,7 +241,11 @@ enum FrameOutcome {
 /// Runs `job` for `0..count` on a local pool of `threads` workers (0: one per logical CPU) and
 /// returns the results in index order. The global pool is never used; when the local one cannot
 /// be built, the jobs run on the calling thread.
-fn run_indexed<T: Send>(threads: usize, count: usize, job: &(dyn Fn(usize) -> T + Sync)) -> Vec<T> {
+pub(crate) fn run_indexed<T: Send>(
+    threads: usize,
+    count: usize,
+    job: &(dyn Fn(usize) -> T + Sync),
+) -> Vec<T> {
     let threads = if threads == 0 {
         std::thread::available_parallelism().map_or(1, NonZero::get)
     } else {

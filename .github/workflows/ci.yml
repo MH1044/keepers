@@ -80,3 +80,49 @@ jobs:
 
       - name: Real-sample tests
         run: cargo test -p keepers-core --test 01_ingest_and_previews real_samples
+
+  models:
+    name: models (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust toolchain (from rust-toolchain.toml)
+        run: |
+          rustup toolchain install
+          rustup show active-toolchain
+
+      - uses: Swatinem/rust-cache@v2
+
+      # The ONNX Runtime library differs per operating system, so the key names it too.
+      - name: Restore the models
+        id: models-cache
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: models-${{ runner.os }}-${{ hashFiles('crates/keepers-core/registry/models.toml') }}
+
+      - name: Fetch the face models and ONNX Runtime (checksum verified)
+        if: steps.models-cache.outputs.cache-hit != 'true'
+        run: sh scripts/fetch-models.sh
+
+      - name: Generate fixtures
+        run: cargo run -q -p keepers-fixtures -- --out tests/fixtures/gen --seed 1 --check tests/fixtures/gen.sha256
+
+      # Test processes run in their crate's folder, so the models folder is given as an absolute path.
+      - name: Face and eye tests
+        env:
+          KEEPERS_MODELS_DIR: ${{ github.workspace }}/models
+        run: |
+          cargo test -p keepers-core --test 03_faces_and_eyes
+          cargo test -p keepers-cli --test 03_faces_and_eyes_cli
+          cargo test -p keepers-cli --bin keepers commands::faces
+          cargo test -p keepers-core --test originals_untouched
+          GOLDEN_FILTER=03-faces-and-eyes cargo test -p keepers-cli --test golden

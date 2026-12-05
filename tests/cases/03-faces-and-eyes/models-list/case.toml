@@ -1,0 +1,10 @@
+description = "Acceptance 12: models list --json in an empty models folder lists every registry row with installed and verified false; ids, tasks, groups, sizes and licences are the registry rows of the Design notes"
+args = ["models", "list", "--json"]
+exit_code = 0
+stdout = "expected.json"
+# {tmp} is the case's fresh data folder, so {tmp}/models is also the default models folder
+# (<data>/models); naming it overrides a KEEPERS_MODELS_DIR set around the test run. The folder
+# does not exist, as on a first run.
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# expected.json: the three [[model]] rows of docs/modules/03-faces-and-eyes.md, "Registry rows",
+# in registry order: id, task, group, size_bytes and licence as written there.

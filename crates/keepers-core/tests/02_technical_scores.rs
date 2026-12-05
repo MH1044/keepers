@@ -1796,11 +1796,12 @@ fn a_store_that_fails_after_the_parallel_step_stops_the_run() {
 }
 
 /// Acceptance 18 (module 01's acceptance 20 with the new number): the cache's `user_version`
-/// is 2; a cache stamped version 1 is deleted and rebuilt by the next scan (a table planted in
-/// it is gone), and its score rows go with it, so the next score recomputes every frame.
+/// is 2 from module 02 and 3 from module 03 (the `faces` table); a cache stamped version 1 is
+/// deleted and rebuilt by the next scan (a table planted in it is gone), and its score rows go
+/// with it, so the next score recomputes every frame.
 #[test]
-fn acceptance_18_cache_version_is_2_and_a_version_1_cache_is_rebuilt() {
-    assert_eq!(ingest::CACHE_USER_VERSION, 2);
+fn acceptance_18_cache_version_is_current_and_a_version_1_cache_is_rebuilt() {
+    assert_eq!(ingest::CACHE_USER_VERSION, 3);
     let tmp = tempfile::tempdir().unwrap();
     let shoot = tmp.path().join("shoot");
     write_small_shoot(&shoot, 3);
@@ -1809,7 +1810,7 @@ fn acceptance_18_cache_version_is_2_and_a_version_1_cache_is_rebuilt() {
     let cache = open_cache(&data, &first, &fixed_env());
     assert_eq!(score_builtin(&cache, 2).recomputed, 3);
     let db = DataDir::under(&data).cache_db_path(&first.shoot_id);
-    assert_eq!(user_version(&db), 2);
+    assert_eq!(user_version(&db), 3);
     assert_eq!(score_rows(&db).len(), 3 * 4);
 
     let conn = rusqlite::Connection::open(&db).unwrap();
@@ -1820,7 +1821,7 @@ fn acceptance_18_cache_version_is_2_and_a_version_1_cache_is_rebuilt() {
 
     let second = scan_ok(&shoot, &data);
     assert!(matches!(second.matched, ingest::Matched::Existing));
-    assert_eq!(user_version(&db), 2);
+    assert_eq!(user_version(&db), 3);
     let conn = rusqlite::Connection::open(&db).unwrap();
     let planted: i64 = conn
         .query_row(

@@ -1,0 +1,66 @@
+schema = 1
+
+[[model]]
+id = "yunet-2026may"
+task = "face_detection"
+file = "face_detection_yunet_2026may.onnx"
+url = "https://github.com/opencv/opencv_zoo/raw/26cc381e4d2594bb9f47a26eb8fd96c94a13660d/models/face_detection_yunet/face_detection_yunet_2026may.onnx"
+sha256 = "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0"
+size_bytes = 229738
+licence = "MIT"
+source = "OpenCV Zoo, YuNet 2026may (dynamic input shape)"
+group = "faces"
+[model.input]
+layout = "NCHW"
+colour = "BGR"
+dynamic = true
+
+[[model]]
+id = "facemesh-v2"
+task = "face_landmarks"
+file = "face_landmarks.onnx"
+url = "https://huggingface.co/fernandotonon/QtMeshEditor-facemesh-onnx/resolve/32714088ed9830a98df6ee653ad406a3b83ef014/face_landmarks.onnx"
+sha256 = "d16e5a55e6a480284d468ee32469692464049518c311662ab3956681de31e3e9"
+size_bytes = 4920979
+licence = "Apache-2.0"
+source = "MediaPipe Face Mesh V2 (Face Landmarker), ONNX conversion by QtMeshEditor"
+group = "faces"
+[model.input]
+layout = "NHWC"
+colour = "RGB"
+dynamic = false
+
+[[model]]
+id = "clip-vit-b32"
+task = "image_embedding"
+file = "model.onnx"
+url = "https://huggingface.co/Qdrant/clip-ViT-B-32-vision/resolve/e0c24ed0fa57fa3e4f97f30de74c51d944036ace/model.onnx"
+sha256 = "c68d3d9a200ddd2a8c8a5510b576d4c94d1ae383bf8b36dd8c084f94e1fb4d63"
+size_bytes = 351686194
+licence = "MIT"
+source = "OpenAI CLIP ViT-B/32 image encoder, ONNX export by Qdrant"
+group = "similarity"
+[model.input]
+layout = "NCHW"
+colour = "RGB"
+dynamic = false
+
+[[runtime]]
+platform = "windows-x86_64"
+url = "https://files.pythonhosted.org/packages/a9/3e/27039badc39a1b01628b6b40b1ff1bf4a886e6dfb2f311c483606b7c86f7/onnxruntime-1.32.0-cp312-cp312-win_amd64.whl"
+sha256 = "efe7456952c243a05a53d5b8732953625144642c2f3989094277f6217f0c0c40"
+size_bytes = 16698767
+member = "onnxruntime/capi/onnxruntime.dll"
+file = "onnxruntime.dll"
+licence = "MIT"
+source = "ONNX Runtime 1.32.0 (Microsoft), the C API library inside the PyPI wheel"
+
+[[runtime]]
+platform = "linux-x86_64"
+url = "https://files.pythonhosted.org/packages/a3/81/55845186c20cba59f614991f4065dea148e48eeb9749893768c85ce64327/onnxruntime-1.32.0-cp312-cp312-manylinux_2_28_x86_64.whl"
+sha256 = "99e1074c4b2197accd5073052a465361be17b89c093b8ffb6e6bd8f986c52df8"
+size_bytes = 27780211
+member = "onnxruntime/capi/libonnxruntime.so.1.32.0"
+file = "libonnxruntime.so"
+licence = "MIT"
+source = "ONNX Runtime 1.32.0 (Microsoft), the C API library inside the PyPI wheel"

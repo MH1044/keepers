@@ -1,7 +1,8 @@
 //! Invariant 1 of `docs/ARCHITECTURE.md` §7, originals are read-only: the SHA-256, size and
 //! modification time of every generated fixture are unchanged after `scan`, a rescan, reading
-//! each frame's preview and working image, and `score` (a first and a cached run), and no file
-//! appears beside them (module 01, acceptance test 15; module 02, acceptance test 15). Later
+//! each frame's preview and working image, `score` and `faces` (each a first and a cached run),
+//! and no file appears beside them (module 01, acceptance test 15; module 02, acceptance test 15;
+//! module 03, acceptance test 16). Later
 //! modules add their operations here (`docs/TESTING.md` §7).
 
 use std::collections::BTreeMap;
@@ -10,7 +11,9 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use keepers_core::env::{CancelToken, Env, Timestamp};
+use keepers_core::faces;
 use keepers_core::ingest::{self, ScanError, ScanOptions, ScanResult, ShootCache};
+use keepers_core::models::{self, Models};
 use keepers_core::paths::DataDir;
 use keepers_core::progress::NoProgress;
 use keepers_core::score::{self, ScoreOptions};
@@ -137,13 +140,38 @@ fn score_all(cache: &ShootCache, frames: usize, root: &Path) {
     assert_eq!(summary.scored as usize, frames, "{}", root.display());
 }
 
-/// Scans a set twice, reads every frame's preview bytes and working image, and scores it twice
-/// (a first run, then a cached one).
-fn exercise(root: &Path, data: &Path) -> usize {
+/// The face models of `KEEPERS_MODELS_DIR` (a relative value is read against the repository
+/// root) with the runtime of `ORT_DYLIB_PATH` or beside them; an empty variable counts as unset,
+/// as in `tests/support/faces_models.rs`. Without them the faces step checks nothing, which is
+/// still run: it must not touch an original either.
+fn face_models() -> Models {
+    let dir = match std::env::var_os("KEEPERS_MODELS_DIR").filter(|v| !v.is_empty()) {
+        Some(value) if Path::new(&value).is_absolute() => PathBuf::from(value),
+        Some(value) => repository_root().join(value),
+        None => repository_root().join("target").join("no-models"),
+    };
+    let mut runtime = Vec::new();
+    if let Some(path) = std::env::var_os("ORT_DYLIB_PATH").filter(|v| !v.is_empty()) {
+        runtime.push(PathBuf::from(path));
+    }
+    runtime.push(dir.join("onnxruntime").join(models::runtime_library_name()));
+    Models::open(&dir, &runtime)
+}
+
+/// Looks for faces in every frame of the shoot (a ready run or an unavailable one).
+fn faces_all(cache: &mut ShootCache, models: &Models, root: &Path) {
+    if faces::faces_shoot(cache, models, &NoProgress, &CancelToken::new()).is_err() {
+        panic!("{}: faces failed", root.display());
+    }
+}
+
+/// Scans a set twice, reads every frame's preview bytes and working image, scores it twice and
+/// looks for faces twice (a first run, then a cached one).
+fn exercise(root: &Path, data: &Path, models: &Models) -> usize {
     let first = scan(root, data);
     let again = scan(root, data);
     assert_eq!(again.frames.len(), first.frames.len());
-    let cache = ShootCache::open(&DataDir::under(data), &first.shoot_id, &env())
+    let mut cache = ShootCache::open(&DataDir::under(data), &first.shoot_id, &env())
         .unwrap_or_else(|_| panic!("the cache of {} opens", root.display()));
     for frame in &first.frames {
         assert!(ingest::read_preview_bytes(&cache, &frame.frame_id).is_ok());
@@ -151,13 +179,15 @@ fn exercise(root: &Path, data: &Path) -> usize {
     }
     score_all(&cache, first.frames.len(), root);
     score_all(&cache, first.frames.len(), root);
+    faces_all(&mut cache, models, root);
+    faces_all(&mut cache, models, root);
     drop(cache);
     first.frames.len()
 }
 
 /// Acceptance 15 (modules 01 and 02): SHA-256, size and mtime of every fixture file are
-/// unchanged after `scan` (and a rescan, reading previews and working images, and `score`
-/// twice), and no file is added or removed.
+/// unchanged after `scan` (and a rescan, reading previews and working images, `score` twice and
+/// `faces` twice), and no file is added or removed.
 #[test]
 fn acceptance_15_scan_leaves_every_original_untouched() {
     let generated = gen_root();
@@ -168,9 +198,10 @@ fn acceptance_15_scan_leaves_every_original_untouched() {
         before.len()
     );
     let tmp = tempfile::tempdir().unwrap();
+    let models = face_models();
     let mut frames = 0;
     for set in SETS {
-        frames += exercise(&generated.join(set), &tmp.path().join(set));
+        frames += exercise(&generated.join(set), &tmp.path().join(set), &models);
     }
     assert!(frames >= 40, "{frames} frames scanned and scored");
     let after = snapshot(&generated);

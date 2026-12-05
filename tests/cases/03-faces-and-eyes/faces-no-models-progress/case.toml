@@ -1,0 +1,8 @@
+description = "Scope 10: faces of gen/basic --json --progress jsonl --threads 1 with no models installed accepts both options, writes progress to stderr only and prints the same document as faces-no-models"
+fixture = "gen/basic"
+args = ["faces", "{fixture}", "--json", "--progress", "jsonl", "--threads", "1"]
+exit_code = 0
+stdout = "expected.json"
+# {tmp}/models is the default models folder of the case's fresh data folder; it does not exist.
+env = { KEEPERS_MODELS_DIR = "{tmp}/models" }
+# expected.json: the faces-no-models document (identities computed by hand, see that case).
